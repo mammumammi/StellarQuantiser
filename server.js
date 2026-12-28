@@ -97,6 +97,6 @@ createServer((req, res) => {
   )
     return run(res, url.pathname.slice(1), url.searchParams.get('ai') === '1');
   res.writeHead(404).end();
-}).listen(3000, '0.0.0.0', () =>
+}).listen(3000, '127.0.0.1', () =>
   console.log('StellarQuantiser listening on port 3000'),
 );

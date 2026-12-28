@@ -3,7 +3,9 @@
     "@fontsource-variable/geist": "6.0.1",
     "@fontsource/instrument-serif": "6.0.0",
     "@noble/post-quantum": "0.8.1",
-    "@stellar/stellar-sdk": "17.5.0"
+    "@stellar/stellar-sdk": "17.5.0",
+    "@stellar/varial-sdk": "7.0.0",
+    "esbuild": "0.28.2"
   },
   "name": "stellarquantiser",
   "type": "module",
@@ -11,9 +13,11 @@
     "demo": "stellar contract build --locked && node demo.js",
     "test": "node --test",
     "plan": "node plan.js",
-    "start": "stellar contract build --locked && node server.js"
+    "start": "stellar contract build --locked && npm run bundle && node server.js",
+    "bundle": "esbuild web/import.js --bundle --platform=browser --format=esm --minify --outfile=target/import.js"
   },
   "overrides": {
-    "axios": "1.23.0"
+    "axios": "1.23.0",
+    "semver": "7.8.6"
   }
 }

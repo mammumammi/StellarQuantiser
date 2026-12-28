@@ -55,7 +55,7 @@ function render(report) {
 }
 
 async function run(job) {
-  const controls = document.querySelectorAll('button,select');
+  const controls = document.querySelectorAll('#workspace button,#workspace select');
   controls.forEach((control) => (control.disabled = true));
   find('#intro').hidden = true;
   logs.hidden = false;
@@ -110,7 +110,7 @@ async function run(job) {
   }
 }
 
-for (const button of document.querySelectorAll('button'))
+for (const button of document.querySelectorAll('button[data-mode]'))
   button.onclick = () => run(button.dataset.mode);
 const { provider } = await (await fetch('/config')).json();
 if (provider) {

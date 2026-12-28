@@ -64,7 +64,7 @@ In AI mode two separate model requests read the same Rust source independently. 
 
 ## Questions judges may ask
 
-**Can I paste any contract ID?** This prototype deploys a fresh instance of the bundled vault. It recognizes a specific Rust source layout. A general tool would need verified source-to-Wasm matching, a mapping for each contract’s permissions, and signer integration for the existing owners.
+**Can I paste any contract ID?** The Import panel looks up Testnet Soroban contracts. Use the example to show live authority addresses. Uploaded files show source indicators or Wasm exports locally. A byte-for-byte match to our vault and wallet authorization are required for live changes. Other layouts need their own permission mapping.
 
 **Does the tool rewrite my contract?** It deploys a smart account from a fixed Rust template and generates two role-transfer calls. The vault already supports changing roles. A vault with an immutable admin would need a different migration design.
 

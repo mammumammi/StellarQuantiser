@@ -6,6 +6,7 @@
     <title>StellarQuantiser — Soroban vault migration</title>
     <link rel="stylesheet" href="/style.css" />
     <script type="module" src="/app.js"></script>
+    <script type="module" src="/import.js"></script>
   </head>
   <body>
     <header>
@@ -13,8 +14,8 @@
         ><span class="mark" aria-hidden="true"><i></i></span>StellarQuantiser</a
       >
       <nav>
-        <a href="#workspace">Workspace</a><a href="#proof">Evidence</a
-        ><a href="#guide">How it works</a>
+        <a href="#import">Import</a><a href="#workspace">Workspace</a
+        ><a href="#proof">Evidence</a><a href="#guide">How it works</a>
       </nav>
       <a
         class="github"
@@ -39,8 +40,80 @@
           <div class="actions">
             <a class="primary" href="#workspace"
               >Launch workspace <span>↘</span></a
-            ><a class="link" href="#proof">View proof ↗</a>
+            ><a class="link" href="#import">Import contract ↘</a>
           </div>
+        </div>
+      </section>
+      <section id="import">
+        <div class="heading">
+          <h2>Bring your <em>contract.</em></h2>
+          <span class="tag"><b></b>Testnet only</span>
+        </div>
+        <div class="console">
+          <div class="setup">
+            <h3>Contract inspector</h3>
+            <p>
+              Look up live code by address or inspect a local file in your
+              browser.
+            </p>
+            <form id="lookup">
+              <label for="contract">Contract ID</label>
+              <input
+                id="contract"
+                placeholder="C… Stellar Testnet address"
+                required
+                autocomplete="off"
+                spellcheck="false"
+                maxlength="56"
+              />
+              <div class="buttons">
+                <button class="primary">Fetch contract ↗</button
+                ><button type="button" id="example">Use example</button>
+              </div>
+            </form>
+            <label for="upload">Or upload Rust / Wasm · 2 MB max</label>
+            <input id="upload" type="file" accept=".rs,.wasm" />
+          </div>
+          <div class="output">
+            <div class="tag">
+              <b></b><span id="status" role="status">Awaiting contract</span>
+            </div>
+            <div id="analysis">
+              <h3>What gets checked?</h3>
+              <p>
+                Public functions, signing requirements and the authority to
+                replace vault code. Live transfers require an exact match to the
+                supported vault build.
+              </p>
+              <h3>Try it with a sample</h3>
+              <p>
+                Use the example to inspect a migrated vault, or download the
+                sample and upload it here.
+              </p>
+              <a class="link" href="/vault.wasm" download="vault.wasm"
+                >Download sample Wasm ↓</a
+              >
+            </div>
+          </div>
+        </div>
+        <div id="change" hidden>
+          <h3>Authorize the handoff</h3>
+          <p>
+            Only the current role holder can sign. Generate a Testnet key
+            backup, then select the saved file to prove you have it. Keep this
+            private file to use the new account. Each role transfer takes effect
+            separately.
+          </p>
+          <button id="backup">Save new Testnet key ↓</button>
+          <label for="key">Your StellarQuantiser Testnet key backup</label>
+          <input type="file" id="key" accept=".sqkey" />
+          <button class="primary" id="handoff">
+            Connect Varial &amp; migrate ↗
+          </button>
+        </div>
+        <div id="progress" hidden>
+          <h3>Live migration timeline</h3>
+          <ol id="timeline" aria-live="polite"></ol>
         </div>
       </section>
       <section id="workspace">
@@ -138,9 +211,10 @@
         <details>
           <summary>Can I migrate my own contract?</summary>
           <p>
-            This demo supports the included vault layout. It uses disposable
-            Testnet keys and two separate role transfers. A production migration
-            needs contract-specific checks, persistent keys and recovery.
+            Import a Rust or Wasm file for local inspection. Fetch the deployed
+            Testnet ID to check its exact Wasm hash. Supported vaults can move
+            both roles with a Varial wallet. Other builds need a
+            contract-specific adapter.
           </p>
         </details>
         <details>

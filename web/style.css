@@ -13,6 +13,88 @@
 * {
   box-sizing: border-box;
 }
+#import input {
+  display: block;
+  background: #080808;
+  border: 1px solid #404040;
+  border-radius: 10px;
+  width: 100%;
+  padding: 15px;
+  margin: 12px 0 20px;
+  color: white;
+  font: 14px Geist;
+}
+#import input:focus {
+  outline: 1px solid var(--accent);
+}
+#import input[type='file'] {
+  border-style: dashed;
+  padding: 24px 14px;
+  cursor: pointer;
+}
+input::file-selector-button {
+  color: var(--accent);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+#import .setup {
+  min-width: 0;
+}
+#analysis,
+#timeline {
+  overflow-wrap: anywhere;
+}
+#analysis p {
+  margin-bottom: 14px;
+}
+#analysis code {
+  color: #ff936e;
+  font-size: 13px;
+}
+#change,
+#progress {
+  padding: 30px 0;
+  border-top: 1px solid var(--line);
+  margin-top: 32px;
+}
+#change p {
+  margin-bottom: 22px;
+}
+#change input {
+  max-width: 600px;
+}
+#timeline {
+  list-style: none;
+  padding-left: 18px;
+  border-left: 1px solid #555;
+}
+#timeline li {
+  position: relative;
+  padding: 8px 0;
+  color: #ccc;
+}
+#timeline li:before {
+  position: absolute;
+  content: '';
+  width: 8px;
+  height: 8px;
+  background: var(--accent);
+  border-radius: 50%;
+  left: -22.5px;
+  top: 15px;
+}
+#timeline a {
+  color: var(--accent);
+}
+#import .tag {
+  line-height: 1.6;
+}
+@media (max-width: 1000px) {
+  header nav {
+    display: none;
+  }
+}
 html {
   scroll-behavior: smooth;
   color-scheme: dark;

@@ -7,6 +7,15 @@ const assets = new Map([
   ['/', ['web/index.html', 'text/html']],
   ['/style.css', ['web/style.css', 'text/css']],
   ['/app.js', ['web/app.js', 'text/javascript']],
+  ['/import.js', ['target/import.js', 'text/javascript']],
+  [
+    '/vault.wasm',
+    ['target/wasm32v1-none/release/vault.wasm', 'application/wasm'],
+  ],
+  [
+    '/account.wasm',
+    ['target/wasm32v1-none/release/account.wasm', 'application/wasm'],
+  ],
   ['/quantum.webp', ['web/quantum.webp', 'image/webp']],
   [
     '/geist.woff2',
@@ -78,7 +87,7 @@ createServer((req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader(
     'Content-Security-Policy',
-    "default-src 'self'; object-src 'none'; base-uri 'none'",
+    "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://soroban-testnet.stellar.org; object-src 'none'; base-uri 'none'",
   );
   const url = URL.parse(req.url, 'http://localhost');
   if (!url) return res.writeHead(400).end();

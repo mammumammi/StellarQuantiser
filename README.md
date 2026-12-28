@@ -31,6 +31,13 @@ The default mode requires no environment variables, wallet or API key. Allow tim
 
 Use `npm run plan` for planning alone and `npm test` for the offline checks. The first rule-based draft covers withdrawals. The independent policy asks for upgrade coverage before approving the handoff. Two setters transfer the roles in separate transactions. The verifier uses enforced simulations for the old signer and the three signed control operations. It submits the signed withdrawal and confirms the final balance.
 
+## Bring your contract
+
+* **Import** reads a Rust source file or a Wasm export table locally (2 MB limit). Source indicators are text matches. They cannot establish that a permission is vulnerable. Uploaded code stays in the browser and is never executed.
+* **Fetch contract** queries the public Stellar Testnet RPC for a C-address. The deployed Wasm must match the local vault build byte for byte before role transfers are enabled. Different toolchains can produce different hashes. Other contracts get an interface inventory and a manual review result.
+* **Connect Varial & migrate** requires a Testnet wallet that holds both roles, or the remaining role during a retry. Save the generated binary key backup privately and select it again. Its ASCII header is `StellarQuantiser-Testnet-ML-DSA-65:` followed by a 32-byte seed for `ml_dsa65.keygen(seed)`. Only the public key goes on chain. Keep the backup to authorize future actions. This prototype has no general-purpose wallet for spending from the new account.
+* Approve the account code upload, deployment and each role transfer in Varial. Follow the receipt links. If interrupted, check any pending receipt and fetch the vault again. Use the same backup to finish a partial transfer. The app re-reads both roles after migration. Imported vaults never run the demo withdrawal.
+
 ## Optional AI agents
 
 Choose one provider per run. Both agents receive the bundled vault source. The migration agent also receives any missing actions and the reviewer checklist during revision. Hosted providers receive that source over the network. Signing keys stay local. AI output selects actions from a fixed list. Invalid JSON, provider errors or an incomplete revision stop planning before deployment.
@@ -77,4 +84,4 @@ The [AI run report](testnet-evidence.json) includes both contract IDs and all tr
 
 ## Scope
 
-The prototype supports the bundled Rust vault layout only. It deploys a new instance of a fixed account template and generates role assignments. Source matching uses literal patterns and assumes trusted example code. General contract import, arbitrary Rust rewriting, full vulnerability auditing, recovery and atomic role transfer are outside this demo. ML-DSA protects the tested Soroban authorizations. The transaction envelope uses Ed25519.
+The prototype migrates the bundled vault build only. It deploys a new instance of a fixed account template and generates role assignments. Arbitrary Rust rewriting, full vulnerability auditing, recovery and atomic role transfer are outside this demo. ML-DSA protects the tested Soroban authorizations. The transaction envelope uses Ed25519.

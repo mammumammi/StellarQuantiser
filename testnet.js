@@ -74,7 +74,7 @@ async function submit(label, tx, simulation) {
       throw Error(label + ' failed: ' + sent.hash);
     transactions.push({ label, hash: sent.hash, ledger: receipt.ledger });
     console.log(label, sent.hash);
-    return scValToNative(receipt.returnValue);
+    return receipt;
   }
   throw Error('Confirmation timed out: ' + sent.hash);
 }
@@ -88,7 +88,8 @@ export async function send(label, op) {
     )
   )
     throw Error('Expected only transaction source authorization');
-  return submit(label, tx, recorded);
+  const receipt = await submit(label, tx, recorded);
+  return scValToNative(receipt.returnValue);
 }
 
 export async function deploy(name, args) {
@@ -151,10 +152,10 @@ export async function checkAction(account, op, execute = false) {
     }),
   );
   const verified = await simulate(tx, 'enforce');
-  if (execute) await submit('Withdraw 10 XLM', tx, verified);
+  const receipt = execute ? await submit('Withdraw 10 XLM', tx, verified) : null;
   return {
     oldAdmin: 'rejected',
     mlDsa65: execute ? 'confirmed' : 'simulated',
-    ledger: verified.latestLedger,
+    ledger: receipt?.ledger ?? verified.latestLedger,
   };
 }

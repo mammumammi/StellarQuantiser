@@ -56,6 +56,8 @@ async function instance(id) {
   if (!StrKey.isValidContract(id))
     throw Error('Enter a valid 56-character C-address.');
   const data = await server.getContractInstance(id);
+  if (data.executable.type === 'contractExecutableExternalRef')
+    return { external: true };
   if (!data.executable.wasmHash)
     throw Error('This native contract has no Soroban Wasm module.');
   return {
@@ -79,6 +81,8 @@ export async function inspectVault(id, reference) {
     false,
     reference,
   );
+  // A mutable external code reference cannot pin the authorization logic.
+  if (data.external) return { id, ...file, external: true, supported: false };
   if (file.sha !== data.sha)
     throw Error('Deployed code changed. Inspect again.');
   if (!file.supported) return { id, ...file };

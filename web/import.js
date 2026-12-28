@@ -81,6 +81,14 @@ function render(result) {
   if (!result.supported) {
     status.textContent = 'Manual review required';
     add(analysis, 'h3', 'Unverified permissions');
+    if (result.external) {
+      add(
+        analysis,
+        'p',
+        'An external reference manages this code. Its interface is available for inspection only.',
+      );
+      return;
+    }
     add(
       analysis,
       'p',

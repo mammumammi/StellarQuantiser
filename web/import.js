@@ -4,6 +4,7 @@ import {
   requestAccess,
   signTransaction,
   getNetwork,
+  isConnected,
 } from '@stellar/varial-sdk';
 import {
   inspectVault,
@@ -213,6 +214,28 @@ byId('backup').onclick = () => {
   setTimeout(() => URL.revokeObjectURL(link.href), 5000);
 };
 
+async function walletReply(request, timeout = 120000) {
+  let timer;
+  try {
+    return await Promise.race([
+      request,
+      new Promise((_, reject) => {
+        timer = setTimeout(
+          () =>
+            reject(
+              Error(
+                'Varial did not respond. Check the extension and try again.',
+              ),
+            ),
+          timeout,
+        );
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 byId('handoff').onclick = () =>
   perform(async () => {
     const file = byId('key').files[0];
@@ -226,17 +249,23 @@ byId('handoff').onclick = () =>
     const { publicKey, secretKey } = ml_dsa65.keygen(seed);
     seed.fill(0);
     secretKey.fill(0);
-    const { address: owner, error } = await requestAccess();
+    if (!(await walletReply(isConnected(), 4000)).isConnected)
+      throw Error('Install or enable the Varial wallet before migrating.');
+    const { address: owner, error } = await walletReply(requestAccess());
     if (error || !owner)
       throw Error('Enable Varial and approve wallet connection.');
-    if ((await getNetwork()).networkPassphrase !== networkPassphrase)
+    if (
+      (await walletReply(getNetwork())).networkPassphrase !== networkPassphrase
+    )
       throw Error('Switch Varial to Stellar Testnet.');
     log('Connected ' + owner);
     const sign = async (tx) => {
-      const signed = await signTransaction(tx.toXDR(), {
-        address: owner,
-        networkPassphrase,
-      });
+      const signed = await walletReply(
+        signTransaction(tx.toXDR(), {
+          address: owner,
+          networkPassphrase,
+        }),
+      );
       if (signed.error || !signed.signedTxXdr)
         throw Error(
           'Wallet signature unavailable. Inspect the vault again before retrying.',

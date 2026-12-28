@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>StellarQuantiser — Soroban vault migration</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="#"
+        ><span class="mark" aria-hidden="true"><i></i></span>StellarQuantiser</a
+      >
+      <nav>
+        <a href="#workspace">Workspace</a><a href="#proof">Evidence</a
+        ><a href="#guide">How it works</a>
+      </nav>
+      <a
+        class="github"
+        href="https://github.com/mammumammi/StellarQuantiser"
+        target="_blank"
+        rel="noopener"
+        >GitHub ↗</a
+      >
+    </header>
+    <main>
+      <section class="hero">
+        <div class="art">
+          <img src="/quantum.webp" alt="" fetchpriority="high" />
+        </div>
+        <div class="copy">
+          <div class="tag"><b></b> Stellar Testnet</div>
+          <h1>Post-quantum<br />vault <em>migration.</em></h1>
+          <p>
+            Move control of a Soroban vault to an ML-DSA smart account. Two
+            agents plan and verify the handoff.
+          </p>
+          <div class="actions">
+            <a class="primary" href="#workspace"
+              >Launch workspace <span>↘</span></a
+            ><a class="link" href="#proof">View proof ↗</a>
+          </div>
+        </div>
+      </section>
+      <section id="workspace">
+        <div class="heading">
+          <h2>Workspace</h2>
+          <a class="link" target="_blank" href="/source"
+            >View vault source ↗</a
+          >
+        </div>
+        <div class="console">
+          <div class="setup">
+            <h3>Soroban treasury vault</h3>
+            <p>
+              Each live run creates a fresh vault with 100 test XLM. No wallet
+              required.
+            </p>
+            <label for="mode">Agent mode</label>
+            <select id="mode">
+              <option value="0">Rule-based</option>
+              <option id="ai" value="1" disabled>
+                AI · configure on server
+              </option>
+            </select>
+            <div class="buttons">
+              <button data-mode="plan">Plan only</button
+              ><button class="primary" data-mode="demo">
+                Run on Testnet ↗
+              </button>
+            </div>
+          </div>
+          <div class="output">
+            <div class="tag">
+              <b></b><span id="state" role="status">Ready to run</span>
+            </div>
+            <div id="intro">
+              <h3>Migration agent</h3>
+              <p>Maps protected actions to the roles that control them.</p>
+              <h3>Verification agent</h3>
+              <p>Checks withdrawals, upgrades and both role transfers.</p>
+            </div>
+            <pre hidden id="logs" tabindex="0"></pre>
+          </div>
+        </div>
+      </section>
+      <section id="proof">
+        <div class="heading">
+          <h2>Testnet evidence</h2>
+          <a
+            id="download"
+            class="link"
+            href="/evidence"
+            download="stellarquantiser.json"
+            >Download report ↓</a
+          >
+        </div>
+        <p id="caption">Recorded run · Local Qwen model</p>
+        <div class="metrics" id="balances"></div>
+        <div id="ids"></div>
+        <table>
+          <thead>
+            <tr>
+              <th>Action</th>
+              <th>Old key alone</th>
+              <th>ML-DSA-65</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <p>
+          Old-key results are enforced simulations. Confirmed transactions have
+          public receipts.
+        </p>
+        <details>
+          <summary>Transaction receipts</summary>
+          <div id="receipts"></div>
+        </details>
+      </section>
+      <section id="guide">
+        <h2>How it works</h2>
+        <details open>
+          <summary>What changes during migration?</summary>
+          <p>
+            The vault keeps its address and funds. Its admin and upgrader roles
+            move to a smart account that checks post-quantum signatures. The
+            original account can still pay fees.
+          </p>
+        </details>
+        <details>
+          <summary>Why check the upgrade role?</summary>
+          <p>
+            The upgrader can replace the vault code. The verifier checks who can
+            change those rules as well as who can withdraw today.
+          </p>
+        </details>
+        <details>
+          <summary>Can I migrate my own contract?</summary>
+          <p>
+            This demo supports the included vault layout. It uses disposable
+            Testnet keys and two separate role transfers. A production migration
+            needs contract-specific checks, persistent keys and recovery.
+          </p>
+        </details>
+        <details>
+          <summary>How do I enable AI?</summary>
+          <p>
+            The server operator can configure OpenRouter, Ollama or another
+            OpenAI-compatible endpoint before starting the app. The models
+            receive the bundled Rust source. Signing happens locally on the
+            server.
+          </p>
+        </details>
+      </section>
+    </main>
+    <footer>StellarQuantiser <a href="#">Back to top ↑</a></footer>
+  </body>
+</html>

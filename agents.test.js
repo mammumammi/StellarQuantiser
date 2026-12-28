@@ -1,0 +1,63 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { propose } from './migration.js';
+import { review } from './verification.js';
+import { plan } from './plan.js';
+import { consult } from './ai.js';
+
+const source = readFileSync('vault/src/lib.rs', 'utf8');
+
+test('withdrawal-only draft misses both upgrader actions', () => {
+  const roles = propose(source, ['withdraw']);
+  assert.deepEqual(review(source, roles), ['upgrade', 'set_upgrader']);
+  assert.deepEqual(review(source, propose(source, ['upgrade'], roles)), []);
+});
+
+test('unrecognized methods and missing authorization fail review', () => {
+  assert.throws(() => review(source + 'pub fn extra()', []), /Unsupported/);
+  assert.throws(
+    () => review(source.replace('.require_auth();', ';'), []),
+    /Unverified/,
+  );
+});
+
+test('two independent model calls and a revised migration use configured models', async (t) => {
+  process.env.AI_PROVIDER = 'openrouter';
+  process.env.OPENROUTER_API_KEY = 'test-only';
+  process.env.VERIFICATION_MODEL = 'review-model';
+  t.after(() => {
+    delete process.env.AI_PROVIDER;
+    delete process.env.OPENROUTER_API_KEY;
+    delete process.env.VERIFICATION_MODEL;
+  });
+  const models = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url.hostname, 'openrouter.ai');
+    const { model, messages } = JSON.parse(options.body);
+    models.push(model);
+    assert.equal(messages[1].content, source);
+    const actions = models.length === 1 ? ['withdraw'] : ['upgrade'];
+    const content = JSON.stringify({ actions, reason: 'fixture' });
+    return Response.json({ choices: [{ message: { content } }] });
+  });
+  assert.deepEqual((await plan()).roles, ['admin', 'upgrader']);
+  assert.deepEqual(models, [
+    'openrouter/free',
+    'review-model',
+    'openrouter/free',
+  ]);
+});
+
+test('Ollama receives no credentials and unsupported actions stop planning', async (t) => {
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url.hostname, '127.0.0.1');
+    assert.equal(options.headers.Authorization, undefined);
+    const content = JSON.stringify({ actions: ['unknown'], reason: 'fixture' });
+    return Response.json({ choices: [{ message: { content } }] });
+  });
+  await assert.rejects(
+    consult('MIGRATION', source, 'Plan', { AI_PROVIDER: 'ollama' }),
+    /Invalid/,
+  );
+});

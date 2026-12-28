@@ -21,8 +21,16 @@ function aiPlan() {
 }
 
 export default async function handler(req, res) {
+  if (req.method === 'GET') {
+    const provider = process.env.OPENROUTER_API_KEY?.trim() ? 'OpenRouter' : '';
+    res.writeHead(200, {
+      'Content-Type': 'application/json',
+      'Cache-Control': 'no-store',
+    });
+    return res.end(JSON.stringify({ hosted: true, provider }));
+  }
   if (req.method !== 'POST') {
-    return res.writeHead(405, { Allow: 'POST' }).end();
+    return res.writeHead(405, { Allow: 'GET, POST' }).end();
   }
   const ai =
     new URL(req.url, 'https://localhost').searchParams.get('ai') === '1';

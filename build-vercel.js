@@ -1,4 +1,4 @@
-import { copyFile, mkdir, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { build } from 'esbuild';
 
@@ -32,7 +32,7 @@ await Promise.all([
     copyFile(from, join(files, dest)),
   ),
   copyFile(source, join(planner, 'source')),
-  json(join(files, 'config'), { hosted: true, provider: 'OpenRouter' }),
+  rm(join(files, 'config'), { force: true }),
   json(join(planner, '.vc-config.json'), {
     runtime: 'nodejs24.x',
     handler: 'index.mjs',
@@ -54,6 +54,7 @@ await Promise.all([
         continue: true,
       },
       { src: '^/$', dest: '/index.html' },
+      { src: '^/config$', dest: '/plan', methods: ['GET'] },
       { handle: 'filesystem' },
     ],
   }),

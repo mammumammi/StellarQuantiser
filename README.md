@@ -38,6 +38,18 @@ Use `npm run plan` for planning alone and `npm test` for the offline checks. The
 * **Connect Varial & migrate** requires a Testnet wallet that holds both roles, or the remaining role during a retry. Save the generated binary key backup privately and select it again. Its ASCII header is `StellarQuantiser-Testnet-ML-DSA-65:` followed by a 32-byte seed for `ml_dsa65.keygen(seed)`. Only the public key goes on chain. Keep the backup to authorize future actions. This prototype has no general-purpose wallet for spending from the new account.
 * Approve the account code upload, deployment and each role transfer in Varial. Follow the receipt links. If interrupted, check any pending receipt and fetch the vault again. Use the same backup to finish a partial transfer. The app re-reads both roles after migration. Imported vaults never run the demo withdrawal.
 
+### Public Vercel deployment
+
+Run `npm run build:vercel` to generate the Build Output API files, then deploy
+with `vercel deploy --prebuilt --prod` from a linked Vercel project. For a
+temporary anonymous URL, use `vercel deploy --temporary --prebuilt`.
+
+Set `OPENROUTER_API_KEY` as a sensitive production variable in Vercel before
+deploying. Select **AI · OpenRouter** in the workspace. The backend calls
+`openrouter/free` with the bundled sample vault and reuses successful AI plans
+for up to five minutes per function instance. A browser worker executes Testnet
+transactions. Imported contracts use the separate read-only inspector.
+
 ## Optional AI agents
 
 Choose one provider per run. Both agents receive the bundled vault source. The migration agent also receives any missing actions and the reviewer checklist during revision. Hosted providers receive that source over the network. Signing keys stay local. AI output selects actions from a fixed list. Invalid JSON, provider errors or an incomplete revision stop planning before deployment.

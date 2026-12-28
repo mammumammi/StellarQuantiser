@@ -54,18 +54,25 @@ function render(report) {
   );
 }
 
+const { provider, hosted } = await (await fetch('/config')).json();
+const hostedJob = hosted && (await import('/hosted.js')).requestJob;
+
 async function run(job) {
-  const controls = document.querySelectorAll('#workspace button,#workspace select');
+  const controls = document.querySelectorAll(
+    '#workspace button,#workspace select',
+  );
   controls.forEach((control) => (control.disabled = true));
   find('#intro').hidden = true;
   logs.hidden = false;
   logs.textContent = '';
   state.textContent = job === 'demo' ? 'Running on Testnet' : 'Planning';
   try {
-    const response = await fetch('/' + job + '?ai=' + mode.value, {
-      method: 'POST',
-      headers: { 'X-SQ-Run': '1' },
-    });
+    const response = hosted
+      ? await hostedJob(job, mode.value === '1')
+      : await fetch('/' + job + '?ai=' + mode.value, {
+          method: 'POST',
+          headers: { 'X-SQ-Run': '1' },
+        });
     if (!response.ok) throw Error(await response.text());
     let buffer = '';
     for await (const chunk of response.body.pipeThrough(
@@ -112,7 +119,7 @@ async function run(job) {
 
 for (const button of document.querySelectorAll('button[data-mode]'))
   button.onclick = () => run(button.dataset.mode);
-const { provider } = await (await fetch('/config')).json();
+
 if (provider) {
   find('#ai').disabled = false;
   find('#ai').textContent = 'AI · ' + provider;

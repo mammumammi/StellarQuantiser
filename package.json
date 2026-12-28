@@ -13,6 +13,7 @@
     "demo": "stellar contract build --locked && node demo.js",
     "test": "node --test",
     "plan": "node plan.js",
+    "build:vercel": "stellar contract build --locked && node build-vercel.js",
     "start": "stellar contract build --locked && npm run bundle && node server.js",
     "bundle": "esbuild web/import.js --bundle --platform=browser --format=esm --minify --outfile=target/import.js"
   },

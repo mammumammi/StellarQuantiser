@@ -39,7 +39,11 @@ export async function consult(agent, source, instruction, env = process.env) {
     body: JSON.stringify({
       model,
       temperature: 0,
-      max_tokens: 512,
+      max_tokens: router ? 2048 : 512,
+      ...(router && {
+        response_format: { type: 'json_object' },
+        reasoning: { enabled: false },
+      }),
       messages: [
         {
           role: 'system',
@@ -57,11 +61,16 @@ export async function consult(agent, source, instruction, env = process.env) {
     throw Error(agent + ' model request failed: HTTP ' + response.status);
   const result = await response.json();
   const content = result.choices?.[0]?.message?.content ?? '';
-  const answer = JSON.parse(
-    content.trim().replace(/^```(?:json)?\s*|\s*```$/g, ''),
-  );
+  let answer;
+  try {
+    answer = JSON.parse(
+      content.trim().replace(/^```(?:json)?\s*|\s*```$/g, ''),
+    );
+  } catch {
+    throw Error('Invalid ' + agent + ' response');
+  }
   if (
-    !Array.isArray(answer.actions) ||
+    !Array.isArray(answer?.actions) ||
     !answer.actions.length ||
     answer.actions.some(
       (name) => typeof name !== 'string' || !Object.hasOwn(policy, name),

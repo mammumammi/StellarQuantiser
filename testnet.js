@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { setTimeout as wait } from 'node:timers/promises';
 import {
   Address,
   Asset,
@@ -19,6 +17,7 @@ import { ml_dsa65 } from '@noble/post-quantum/ml-dsa.js';
 
 const server = new rpc.Server('https://soroban-testnet.stellar.org');
 const networkPassphrase = Networks.TESTNET;
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const feePayer = Keypair.random();
 const keys = ml_dsa65.keygen();
 export const owner = feePayer.publicKey();
@@ -92,8 +91,7 @@ export async function send(label, op) {
   return scValToNative(receipt.returnValue);
 }
 
-export async function deploy(name, args) {
-  const wasm = readFileSync('target/wasm32v1-none/release/' + name + '.wasm');
+export async function deploy(name, wasm, args) {
   const wasmHash = hash(wasm);
   await send('Upload ' + name, Operation.uploadContractWasm({ wasm }));
   const id = await send(
@@ -108,8 +106,8 @@ export async function deploy(name, args) {
   return { id, wasmHash };
 }
 
-export const deployAccount = () =>
-  deploy('account', [nativeToScVal(keys.publicKey)]);
+export const deployAccount = (wasm) =>
+  deploy('account', wasm, [nativeToScVal(keys.publicKey)]);
 
 // The fee payer is the old admin. Enforce mode checks the actual authorization
 // supplied, whereas recording mode only tells us which entries to sign.
@@ -152,7 +150,9 @@ export async function checkAction(account, op, execute = false) {
     }),
   );
   const verified = await simulate(tx, 'enforce');
-  const receipt = execute ? await submit('Withdraw 10 XLM', tx, verified) : null;
+  const receipt = execute
+    ? await submit('Withdraw 10 XLM', tx, verified)
+    : null;
   return {
     oldAdmin: 'rejected',
     mlDsa65: execute ? 'confirmed' : 'simulated',

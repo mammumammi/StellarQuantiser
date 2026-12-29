@@ -28,7 +28,9 @@ let reference;
 let accountWasm;
 
 function showWorkspace(imported) {
-  byId('workspace-title').textContent = imported ? 'Contract review' : 'Demo';
+  byId('workspace-title').textContent = imported
+    ? 'Contract review'
+    : 'Migrate to PQC';
   byId('inspection').hidden = !imported;
   byId('inspection-proof').hidden = !imported;
   byId('demo').hidden = imported;
@@ -51,7 +53,7 @@ for (const link of document.querySelectorAll('a[href="#workspace"]'))
 function explain(result) {
   if (!result.permissions) {
     if (result.supported)
-      return 'This file matches the sample vault. Fetch its deployed address to check who can spend funds or change the code.';
+      return 'This file matches the supported vault. Fetch its deployed address to check who can spend funds or change the code.';
     return 'The interface alone cannot tell us which keys are required. Review the authorization checks and role storage in the original source before making a change.';
   }
   const { admin, upgrader } = result.permissions;
@@ -69,10 +71,29 @@ function explain(result) {
   return 'We could not verify an ML-DSA requirement for either role. Check who can spend funds and who can replace the code before handing over control.';
 }
 
+function guide(key, id = 'inspection-guide') {
+  byId(id).dispatchEvent(
+    new CustomEvent('vault-stage', { bubbles: true, detail: key }),
+  );
+}
+
 function showInspection(result) {
+  guide('', 'lookup-guide');
+  let stage = result.id ? 'permissions' : 'matched';
+  if (!result.supported) stage = 'manual';
+  else if (
+    result.permissions &&
+    roles.every(
+      (role) => result.permissions[role].status === 'ML-DSA-65 account',
+    )
+  )
+    stage = 'protected';
+  guide(stage);
   byId('show-import').hidden = false;
   showWorkspace(true);
   message.textContent = '';
+  byId('file-actions').hidden = Boolean(result.id);
+  byId('matched-build').hidden = !result.supported;
   byId('insight').textContent = explain(result);
   evidence.replaceChildren();
   add(
@@ -152,6 +173,9 @@ function add(parent, tag, text) {
 
 function log(text) {
   byId('progress').hidden = false;
+  if (text.startsWith('Approve deployment')) guide('account');
+  for (const role of roles)
+    if (text.startsWith('Approve ' + role + ':')) guide('set_' + role);
   const step = add(byId('timeline'), 'li', text);
   if (/^Transaction [0-9a-f]{64}$/.test(text)) {
     const link = add(step, 'a', ' View receipt ↗');
@@ -249,11 +273,13 @@ function render(result) {
     add(analysis, 'p', 'Split ownership needs manual coordination.');
 }
 
-async function perform(action) {
+async function perform(action, onError) {
   controls.forEach((control) => (control.disabled = true));
   try {
     await action();
   } catch (error) {
+    if (onError) return onError(error);
+    guide('', 'lookup-guide');
     status.textContent = 'Action stopped';
     if (!selected)
       message.textContent = error.message || 'Unable to inspect this contract.';
@@ -264,9 +290,12 @@ async function perform(action) {
 }
 
 function reset() {
+  guide('', 'lookup-guide');
+  guide('');
   selected = null;
   showWorkspace(false);
   byId('show-import').hidden = true;
+  byId('upload-message').textContent = '';
   message.textContent = 'Inspecting…';
   byId('change').hidden = true;
   byId('key').value = '';
@@ -287,9 +316,12 @@ byId('lookup').onsubmit = (event) => {
     reset();
     byId('upload').value = '';
     const id = byId('contract').value.trim();
+    guide('lookup', 'lookup-guide');
     log('Looking up ' + id + ' on Stellar Testnet');
     await loadBuild();
     const result = await inspectVault(id, reference);
+    log('Wasm SHA-256 · ' + result.sha);
+    log('Exports · ' + result.methods.join(', '));
     render(result);
     log(
       result.supported
@@ -306,22 +338,46 @@ byId('example').onclick = async () => {
   });
   if (message.textContent === 'Inspecting…') byId('lookup').requestSubmit();
 };
-byId('upload').onchange = () =>
-  perform(async () => {
-    const file = byId('upload').files[0];
-    if (!file) return;
-    reset();
-    byId('contract').value = '';
-    if (!/\.(rs|wasm)$/i.test(file.name) || file.size > 2 * 1024 * 1024)
-      throw Error('Choose a .rs or .wasm file up to 2 MB.');
-    await loadBuild();
-    const result = await describeFile(
-      new Uint8Array(await file.arrayBuffer()),
-      /\.rs$/i.test(file.name),
-      reference,
-    );
-    render({ ...result, name: file.name });
-  });
+const upload = byId('upload');
+byId('choose-vault').onclick = () => upload.click();
+upload.onchange = async () => {
+  const file = upload.files[0];
+  if (!file) return;
+  upload.value = '';
+  const feedback = byId('upload-message');
+  feedback.textContent = message.textContent = 'Inspecting…';
+  await perform(
+    async () => {
+      if (!/\.(rs|wasm)$/i.test(file.name) || file.size > 2 * 1024 * 1024)
+        throw Error('Choose a .rs or .wasm file up to 2 MB.');
+      guide('file', 'lookup-guide');
+      await loadBuild();
+      const result = await describeFile(
+        new Uint8Array(await file.arrayBuffer()),
+        /\.rs$/i.test(file.name),
+        reference,
+      );
+      reset();
+      byId('contract').value = '';
+      render({ ...result, name: file.name });
+      log('Local inspection · ' + file.name + ' · ' + file.size + ' bytes');
+      log('SHA-256 · ' + result.sha);
+      log('Functions · ' + result.methods.slice(0, 40).join(', '));
+      log(
+        result.supported
+          ? 'Reference build matched.'
+          : 'Manual review required.',
+      );
+    },
+    (error) => {
+      guide('', 'lookup-guide');
+      feedback.textContent = message.textContent =
+        error instanceof WebAssembly.CompileError
+          ? 'Invalid Wasm. Choose a compiled Stellar contract.'
+          : error.message || 'Unable to inspect this file.';
+    },
+  );
+};
 
 const prefix = 'StellarQuantiser-Testnet-ML-DSA-65:';
 byId('backup').onclick = () => {

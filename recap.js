@@ -1,4 +1,4 @@
-import { explainRun } from './ai.js';
+import { explainRun, explainStages } from './ai.js';
 
 // Only successful, fixed-size demo outcomes reach the model. Never forward
 // caller text, contract files, account addresses or raw transaction logs.
@@ -6,11 +6,13 @@ const summaries = new Map();
 
 export async function recap(res, query, env) {
   const draft = query.get('draft');
-  if (!['complete', 'admin', 'upgrader'].includes(draft))
+  if (!['complete', 'admin', 'upgrader', 'guide'].includes(draft))
     return res.writeHead(400).end();
   const existing = summaries.get(draft);
   if (!existing || existing.expires < Date.now()) {
-    const result = explainRun(draft, env).catch((error) => {
+    const result = (
+      draft === 'guide' ? explainStages(env) : explainRun(draft, env)
+    ).catch((error) => {
       summaries.delete(draft);
       throw error;
     });

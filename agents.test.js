@@ -107,3 +107,20 @@ test('initial HTML includes recorded checks and all Testnet receipts', async () 
       html.includes('https://stellar.expert/explorer/testnet/tx/' + hash),
     );
 });
+
+test('stage guide uses public descriptions and drops invalid model fields', async (t) => {
+  const { explainStages } = await import('./ai.js');
+  t.mock.method(globalThis, 'fetch', async (_, options) => {
+    const stages = JSON.parse(JSON.parse(options.body).messages[1].content);
+    assert.ok(stages.lookup && stages.check && stages.withdraw);
+    const content = JSON.stringify({
+      lookup: 'Reading the deployed code on Testnet.',
+      check: 'https://invalid.example/',
+      unexpected: 'An unsupported stage.',
+    });
+    return Response.json({ choices: [{ message: { content } }] });
+  });
+  assert.deepEqual(await explainStages({ AI_PROVIDER: 'ollama' }), {
+    lookup: 'Reading the deployed code on Testnet.',
+  });
+});

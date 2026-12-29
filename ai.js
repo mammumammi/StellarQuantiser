@@ -109,3 +109,47 @@ export async function explainRun(draft, env) {
     throw Error('Invalid AI summary');
   return text.trim();
 }
+
+// One batch of public stage descriptions. The client selects the current
+// explanation locally, so no inspection data enters the prompt.
+export async function explainStages(env) {
+  const stages = {
+    lookup: 'Reading a contract on Stellar Testnet to check its deployed code.',
+    file: 'Reading public functions locally. A file cannot identify live owners.',
+    matched:
+      'The file matches the reference build. Live roles still need a deployed ID.',
+    manual:
+      'The interface is visible but the signing rules need manual review.',
+    permissions:
+      'The deployed build matches. Both role addresses were read from Testnet.',
+    protected: 'Both role holders use the recognized ML-DSA account code.',
+    plan: 'Mapping who controls withdrawals and who can replace the vault code.',
+    fund: 'Creating a new vault and funding it with test XLM.',
+    account: 'Deploying a smart account that verifies post-quantum signatures.',
+    set_admin: 'Transferring control of spending to the new smart account.',
+    set_upgrader:
+      'Transferring control of code updates to the new smart account.',
+    check: 'Reading both roles again and simulating permission checks.',
+    withdraw:
+      'Testing withdrawal permissions and requesting a payout of test XLM.',
+  };
+  const result = await requestJSON(
+    'SUMMARY',
+    JSON.stringify(stages),
+    'Rewrite each value for a first-time Stellar user in one short English sentence under 150 characters. Preserve tense and meaning. No predictions, advice, numbers, links or additional claims. Return a flat JSON object with exactly the same keys.',
+    env,
+  );
+  const guide = {};
+  for (const key of Object.keys(stages)) {
+    const line = result?.[key];
+    if (
+      typeof line === 'string' &&
+      line.trim().length >= 12 &&
+      line.length <= 180 &&
+      !/[<>]|https?:|www[.]|[0-9]{3}|private key|seed phrase/i.test(line)
+    )
+      guide[key] = line.trim();
+  }
+  if (!Object.keys(guide).length) throw Error('Invalid stage explanations');
+  return guide;
+}

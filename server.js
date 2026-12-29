@@ -6,7 +6,7 @@ import { createInterface } from 'node:readline';
 import { recap } from './recap.js';
 
 const assets = new Map([
-  ['/vault.webp', ['web/vault.webp', 'image/webp']],
+  ['/horizon.webp', ['web/horizon.webp', 'image/webp']],
   ['/style.css', ['web/style.css', 'text/css']],
   ['/app.js', ['web/app.js', 'text/javascript']],
   ['/import.js', ['target/import.js', 'text/javascript']],
@@ -34,6 +34,7 @@ const assets = new Map([
     ],
   ],
   ['/evidence', ['testnet-evidence.json', 'application/json']],
+  ['/recorded-testnet.json', ['testnet-evidence.json', 'application/json']],
   ['/source', ['vault/src/lib.rs', 'text/plain']],
 ]);
 const provider = process.env.AI_PROVIDER || '';

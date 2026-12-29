@@ -13,11 +13,12 @@ await Promise.all([
 
 const source = 'vault/src/lib.rs';
 const assets = {
-  '/vault.webp': 'web/vault.webp',
+  '/horizon.webp': 'web/horizon.webp',
   '/style.css': 'web/style.css',
   '/app.js': 'web/app.js',
   '/source': source,
   '/evidence': 'testnet-evidence.json',
+  '/recorded-testnet.json': 'testnet-evidence.json',
   '/vault.wasm': 'target/wasm32v1-none/release/vault.wasm',
   '/account.wasm': 'target/wasm32v1-none/release/account.wasm',
   '/geist.woff2':

@@ -9,14 +9,20 @@ const canvas = document.querySelector('#vault-art');
 const poster = document.querySelector('.poster');
 const legend = document.querySelector('#legend');
 const pose = {
-  turn: -0.66,
+  turn: -0.18,
   spread: 0,
   twist: 0,
-  tilt: 0.31,
+  tilt: 0.09,
   scale: 1,
   lock: 0,
 };
 
+const door = { angle: 0, spin: 0 };
+const toggle = document.querySelector('#vault-toggle');
+const choices = document.querySelector('#vault-choices');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+
+let software = false;
 function createVault() {
   const context = canvas.getContext('webgl2', { alpha: true, antialias: true });
   if (!context) return;
@@ -26,7 +32,13 @@ function createVault() {
     alpha: true,
     antialias: true,
   });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+  const info = context.getExtension('WEBGL_debug_renderer_info');
+  software =
+    info &&
+    /swiftshader|llvmpipe|software/i.test(
+      context.getParameter(info.UNMASKED_RENDERER_WEBGL),
+    );
+  renderer.setPixelRatio(software ? 0.8 : Math.min(devicePixelRatio, 1.75));
   const scene = new THREE.Scene();
   const environment = new RoomEnvironment();
   const generator = new THREE.PMREMGenerator(renderer);
@@ -39,7 +51,11 @@ function createVault() {
   const face = new THREE.Group();
   const wheel = new THREE.Group();
   scene.add(body);
-  body.add(face);
+  const hinge = new THREE.Group();
+  hinge.position.set(-1.65, 0, 0.32);
+  face.position.x = 1.65;
+  body.add(hinge);
+  hinge.add(face);
   face.add(wheel);
   const steel = (color, roughness = 0.28) =>
     new THREE.MeshStandardMaterial({ color, metalness: 0.84, roughness });
@@ -113,6 +129,9 @@ function createVault() {
     new RoundedBoxGeometry(0.24, 0.2, 0.34, 2, 0.034),
     edge,
   );
+  for (const radius of [1.32, 1, 0.7, 0.4]) {
+    ring(body, radius, 0.014, 0.135, indicator);
+  }
   disc(face, 1.65, 0.26, 0.32, graphite);
   ring(face, 1.63, 0.038, 0.45, edge);
   radial(
@@ -191,11 +210,14 @@ function createVault() {
   body.add(dust);
 
   function draw() {
-    body.rotation.set(pose.tilt, pose.turn, -0.14);
-    body.scale.setScalar(pose.scale);
-    face.position.z = pose.spread;
+    const opening = door.angle / 1.66;
+    body.rotation.set(pose.tilt, pose.turn + opening * 0.37, -0.14);
+    body.position.x = opening * 0.48;
+    body.scale.setScalar(pose.scale * (1 - opening * 0.25));
+    hinge.rotation.y = -door.angle;
+    face.position.z = pose.spread - hinge.position.z;
     wheel.position.z = pose.spread * 0.7;
-    wheel.rotation.z = pose.twist;
+    wheel.rotation.z = pose.twist + door.spin;
     dust.rotation.z = pose.twist;
     dust.scale.setScalar(1 + pose.spread * 0.32);
     dust.material.opacity = 0.68 * (1 - pose.lock);
@@ -227,68 +249,139 @@ const stages = [
   'Admin + upgrader',
   'ML-DSA-65 · 100 test XLM',
 ];
-const motion = gsap.matchMedia();
-motion.add('(prefers-reduced-motion: no-preference)', () => {
-  gsap.to('.hero img', {
-    scale: 1.18,
-    ease: 'none',
-    scrollTrigger: {
-      trigger: '.hero',
-      start: 'top top',
-      end: 'bottom top',
-      scrub: true,
-    },
-  });
-  gsap.to('.scrollmeter', {
-    scaleX: 1,
-    ease: 'none',
-    scrollTrigger: { start: 0, end: 'max', scrub: true },
-  });
-  const timeline = gsap.timeline({
-    scrollTrigger: {
-      trigger: '#journey',
-      start: 'top top',
-      end: 'bottom bottom',
-      scrub: 0.55,
-      invalidateOnRefresh: true,
-    },
-    onUpdate() {
-      const phase = timeline.progress();
-      legend.textContent = stages[phase < 0.29 ? 0 : phase < 0.77 ? 1 : 2];
-      if (draw) draw();
-      else gsap.set(poster, { rotation: phase * 90, scale: pose.scale });
-    },
-  });
-  timeline
-    .to(pose, {
-      turn: -1.04,
-      spread: 1.25,
-      tilt: -0.12,
-      twist: 1.05,
-      scale: 0.78,
-      duration: 1,
-    })
-    .to(pose, {
-      turn: 0.22,
-      spread: 0,
-      tilt: 0.06,
-      twist: Math.PI,
-      scale: 1,
-      lock: 1,
-      duration: 1,
-    });
-  for (const section of document.querySelectorAll('.chapter,.panel')) {
-    gsap.from(section, {
-      y: 44,
-      duration: 0.8,
-      ease: 'power3.out',
-      scrollTrigger: { trigger: section, start: 'top 94%', once: true },
-    });
+let animation;
+function setOpen(open, instant = false) {
+  toggle.setAttribute('aria-expanded', String(open));
+  toggle.setAttribute('aria-label', open ? 'Close vault' : 'Open vault');
+  choices.hidden = !open;
+  cancelAnimationFrame(animation);
+  const start = performance.now();
+  const initial = { ...door };
+  // Use elapsed time so a slow GPU can jump directly to the final pose.
+  function update(now) {
+    const progress =
+      instant || reduced.matches || software
+        ? 1
+        : Math.min(1, Math.max(0, now - start) / 780);
+    const spin = Math.min(progress * 3, 1);
+    const swing = Math.max(0, (progress - 0.25) / 0.75);
+    door.spin = initial.spin + ((open ? Math.PI : 0) - initial.spin) * spin;
+    door.angle =
+      initial.angle +
+      (((open ? 1.66 : 0) - initial.angle) * (1 - Math.cos(Math.PI * swing))) /
+        2;
+    if (draw) draw();
+    else gsap.set(poster, { rotationY: -26 - door.angle * 36 });
+    if (progress < 1) animation = requestAnimationFrame(update);
   }
-  return () => {
-    legend.textContent = stages[0];
-  };
+  update(start);
+}
+
+toggle.onclick = () => setOpen(toggle.getAttribute('aria-expanded') !== 'true');
+document.querySelector('.hero').addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') {
+    setOpen(false);
+    toggle.focus({ preventScroll: true });
+  }
 });
+
+const motion = gsap.matchMedia();
+motion.add(
+  {
+    mobile: '(max-width: 740px)',
+    desktop: '(min-width: 741px)',
+    reduced: '(prefers-reduced-motion: reduce)',
+  },
+  ({ conditions }) => {
+    const { mobile, reduced } = conditions;
+    const orbit = document.querySelector('.orbit');
+    const move = gsap.timeline({
+      scrollTrigger: {
+        trigger: '.hero',
+        start: 'top top',
+        end: 'bottom top',
+        scrub: true,
+        invalidateOnRefresh: true,
+        onUpdate(self) {
+          if (
+            self.progress > 0.15 &&
+            toggle.getAttribute('aria-expanded') === 'true'
+          )
+            setOpen(false, true);
+        },
+      },
+      defaults: { ease: reduced ? 'steps(1)' : 'power2.inOut', duration: 1 },
+    });
+    move.to(
+      orbit,
+      {
+        x: () => orbit.parentElement.clientWidth * (mobile ? 0.16 : 0.265),
+        y: () => -orbit.parentElement.clientHeight * (mobile ? 0.29 : 0.06),
+        scale: () =>
+          mobile
+            ? 0.57
+            : Math.min(
+                1.26,
+                (orbit.parentElement.clientWidth * 0.54) / orbit.clientWidth,
+              ),
+      },
+      0,
+    );
+    move.to(legend, { opacity: 1, duration: 0.25 }, 0.75);
+    if (reduced) return;
+    gsap.to('.scrollmeter', {
+      scaleX: 1,
+      ease: 'none',
+      scrollTrigger: { start: 0, end: 'max', scrub: true },
+    });
+    const timeline = gsap.timeline({
+      scrollTrigger: {
+        trigger: '#story',
+        start: 'top top',
+        endTrigger: '#journey',
+        end: 'bottom bottom',
+        scrub: software ? true : 0.55,
+        invalidateOnRefresh: true,
+      },
+      onUpdate() {
+        const phase = timeline.progress();
+        legend.textContent = stages[phase < 0.29 ? 0 : phase < 0.77 ? 1 : 2];
+        if (draw) draw();
+        else gsap.set(poster, { rotation: phase * 90, scale: pose.scale });
+      },
+    });
+    timeline
+      .to(pose, {
+        turn: -1.04,
+        spread: 1.25,
+        tilt: -0.12,
+        twist: 1.05,
+        scale: 0.78,
+        duration: 1,
+      })
+      .to(pose, {
+        turn: 0.22,
+        spread: 0,
+        tilt: 0.06,
+        twist: Math.PI,
+        scale: 1,
+        lock: 1,
+        duration: 1,
+      });
+    for (const section of document.querySelectorAll('.chapter,.panel')) {
+      gsap.from(section, {
+        y: 44,
+        duration: 0.8,
+        ease: 'power3.out',
+        scrollTrigger: { trigger: section, start: 'top 94%', once: true },
+      });
+    }
+    return () => {
+      legend.textContent = stages[0];
+      draw?.();
+    };
+  },
+);
 new ResizeObserver(() => ScrollTrigger.refresh()).observe(
   document.querySelector('main'),
 );

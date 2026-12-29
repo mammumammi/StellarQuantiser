@@ -111,7 +111,7 @@ export const deployAccount = (wasm) =>
 
 // The fee payer is the old admin. Enforce mode checks the actual authorization
 // supplied, whereas recording mode only tells us which entries to sign.
-export async function checkAction(account, op, execute = false) {
+export async function checkAction(account, op, execute, onRejected) {
   const unsigned = await transaction(op);
   const recorded = await simulate(unsigned, 'record');
   if (recorded.result.auth.length !== 1)
@@ -134,6 +134,7 @@ export async function checkAction(account, op, execute = false) {
     throw Error(
       'Expected an authorization rejection: ' + (denial.error ?? 'accepted'),
     );
+  onRejected();
   const signed = await authorizeEntry(
     recorded.result.auth[0],
     async (_, payload) => ({

@@ -40,6 +40,7 @@ export function homepage() {
     );
   }
   return readFileSync('web/index.html', 'utf8')
+    .replace('<!-- example-id -->', report.vault)
     .replace('<!-- balances -->', balances)
     .replace(
       '<!-- contracts -->',

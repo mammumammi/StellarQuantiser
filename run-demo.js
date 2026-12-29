@@ -66,11 +66,14 @@ export async function runDemo(proposal, readWasm, savePlan = () => {}) {
   const controls = Object.keys(policy).filter((name) => name !== 'withdraw');
   for (const method of [...controls, 'withdraw']) {
     if (method === 'withdraw') console.log('Step: withdraw');
+    console.log('Authorization: ' + method + ' testing');
     checks[method] = await checkAction(
       account.id,
       call(vault.id, method, ...args[method]),
       method === 'withdraw',
+      () => console.log('Authorization: ' + method + ' rejected'),
     );
+    console.log('Authorization: ' + method + ' ' + checks[method].mlDsa65);
     console.log(method, checks[method]);
   }
   const final = await balance();

@@ -54,8 +54,16 @@ export async function describeFile(bytes, rust, reference) {
 
 async function instance(id) {
   if (!StrKey.isValidContract(id))
-    throw Error('Enter a valid 56-character C-address.');
-  const data = await server.getContractInstance(id);
+    throw Error(
+      'Invalid contract ID. Paste the full 56-character Stellar address starting with C and check for typos.',
+    );
+  const data = await server.getContractInstance(id).catch((error) => {
+    if (error.code === 404)
+      throw Error(
+        'No active contract found on Stellar Testnet. Check the ID and network. Mainnet contracts and expired Testnet entries may be unavailable.',
+      );
+    throw error;
+  });
   if (data.executable.type === 'contractExecutableExternalRef')
     return { external: true };
   if (!data.executable.wasmHash)

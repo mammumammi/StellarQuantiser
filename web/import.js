@@ -45,7 +45,7 @@ for (const link of document.querySelectorAll('a[href="#workspace"]'))
       return;
     event.preventDefault();
     if (!byId('show-demo').disabled) showWorkspace(false);
-    openWorkspace();
+    openWorkspace(true);
   };
 
 function explain(result) {
@@ -115,9 +115,12 @@ function appendReceipts() {
   }
 }
 
-function openWorkspace() {
+function openWorkspace(fromLink = false) {
   const workspace = byId('workspace');
-  history.replaceState(null, '', '#workspace');
+  if (location.hash !== '#workspace') {
+    if (fromLink) history.pushState(null, '', '#workspace');
+    else history.replaceState(null, '', '#workspace');
+  }
   workspace.focus({ preventScroll: true });
   requestAnimationFrame(() =>
     workspace.scrollIntoView({ behavior: 'instant' }),

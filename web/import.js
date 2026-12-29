@@ -344,6 +344,8 @@ upload.onchange = async () => {
   const file = upload.files[0];
   if (!file) return;
   upload.value = '';
+  reset();
+  byId('contract').value = '';
   const feedback = byId('upload-message');
   feedback.textContent = message.textContent = 'Inspecting…';
   await perform(
@@ -357,8 +359,6 @@ upload.onchange = async () => {
         /\.rs$/i.test(file.name),
         reference,
       );
-      reset();
-      byId('contract').value = '';
       render({ ...result, name: file.name });
       log('Local inspection · ' + file.name + ' · ' + file.size + ' bytes');
       log('SHA-256 · ' + result.sha);

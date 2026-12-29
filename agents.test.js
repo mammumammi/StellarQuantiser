@@ -91,3 +91,19 @@ test('AI recap accepts only known demo outcomes and omits visitor data', async (
   assert.equal(JSON.parse(res.body).summary, summary);
   assert.equal(request.mock.callCount(), 1);
 });
+
+test('initial HTML includes recorded checks and all Testnet receipts', async () => {
+  const { homepage } = await import('./homepage.js');
+  const html = homepage();
+  const report = JSON.parse(readFileSync('testnet-evidence.json', 'utf8'));
+  for (const [method, check] of Object.entries(report.checks))
+    assert.ok(
+      html.includes(
+        `<td>${method}</td><td>${check.oldAdmin}</td><td>${check.mlDsa65}</td>`,
+      ),
+    );
+  for (const { hash } of report.transactions)
+    assert.ok(
+      html.includes('https://stellar.expert/explorer/testnet/tx/' + hash),
+    );
+});

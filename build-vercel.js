@@ -1,3 +1,4 @@
+import { homepage } from './homepage.js';
 import { copyFile, mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { build } from 'esbuild';
@@ -12,7 +13,7 @@ await Promise.all([
 
 const source = 'vault/src/lib.rs';
 const assets = {
-  '/index.html': 'web/index.html',
+  '/vault.webp': 'web/vault.webp',
   '/style.css': 'web/style.css',
   '/app.js': 'web/app.js',
   '/source': source,
@@ -27,6 +28,7 @@ const assets = {
 const json = (file, data) => writeFile(file, JSON.stringify(data) + '\n');
 
 await Promise.all([
+  writeFile(join(files, 'index.html'), homepage()),
   ...Object.entries(assets).map(([dest, from]) =>
     copyFile(from, join(files, dest)),
   ),

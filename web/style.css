@@ -142,12 +142,7 @@ button,
 }
 .github {
   padding: 13px 19px;
-  color: var(--ink);
-  background: var(--lime);
-  box-shadow:
-    inset 0 3px 9px #fff9,
-    inset 0 -4px 10px #829d00;
-  border: none;
+  background: transparent;
 }
 .primary {
   background: var(--lime);
@@ -183,7 +178,6 @@ summary:hover {
   flex-wrap: wrap;
 }
 .tag,
-.scroll,
 #legend {
   text-transform: uppercase;
   font: 500 12px/1.5 Geist;
@@ -211,8 +205,11 @@ h2 {
   letter-spacing: -0.066em;
 }
 h1 {
-  font-size: clamp(52px, 6.1vw, 101px);
-  margin: 30px 0;
+  font-size: clamp(48px, min(9.3vw, 14svh), 162px);
+  line-height: 0.91;
+  font-weight: 550;
+  margin: clamp(22px, 3svh, 38px) 0;
+  text-shadow: 0 6px 42px #0009;
 }
 h2 {
   font-size: clamp(48px, 5.3vw, 88px);
@@ -262,12 +259,10 @@ p {
   background: #9bc000;
   box-shadow: 0 0 0 4px #caf90b55;
 }
-#journey .primary,
 .feature .primary {
   background: var(--ink);
   color: white;
 }
-#journey .primary:hover,
 .feature .primary:hover {
   background: #363932;
 }
@@ -282,16 +277,8 @@ p {
   letter-spacing: inherit;
   color: #676a65;
 }
-#journey h1 {
-  font-weight: 500;
-  line-height: 0.96;
-}
-#journey .hero,
 #journey .chapter {
   padding-top: 64px;
-}
-#journey .scroll {
-  font: 11px monospace;
 }
 .feature {
   padding: clamp(66px, 8vw, 140px) 0;
@@ -353,7 +340,6 @@ p {
     display: none;
   }
 }
-.hero,
 .chapter {
   min-height: max(590px, var(--height));
   display: flex;
@@ -368,19 +354,88 @@ p {
   max-width: 39ch;
   margin: 0 0 24px;
 }
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100cqw;
+  margin-inline: calc((100% - 100cqw) / 2);
+  min-height: 100svh;
+  padding: 110px 14px 55px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+.hero img,
+.hero::before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+}
+.hero::before {
+  content: '';
+  z-index: -1;
+  background:
+    radial-gradient(
+      ellipse at center,
+      #070900bb 0%,
+      #07090070 42%,
+      transparent 73%
+    ),
+    linear-gradient(#0007, transparent 32%, #0003 66%, #000c);
+}
+.hero em {
+  color: var(--lime);
+  font-size: 1.08em;
+}
+.hero p {
+  font-size: clamp(17px, 1.55vw, 25px);
+  color: white;
+  max-width: 42ch;
+  text-wrap: balance;
+  text-shadow: 0 2px 9px black;
+  margin: 0 0 28px;
+}
 .hero .buttons {
-  margin-top: 10px;
-  gap: 28px;
+  justify-content: center;
+  gap: 24px;
 }
 .hero .primary {
-  padding: 18px 25px;
-  font-size: 16px;
+  padding: 18px 32px;
+  font-size: 17px;
 }
-.scroll {
-  position: absolute;
-  bottom: 5%;
-  color: var(--muted);
-  font-size: 11px;
+.hero .link {
+  text-shadow: 0 1px 4px black;
+  border-bottom: 1px solid currentColor;
+}
+.hero small {
+  margin-top: 16px;
+  font-size: 14px;
+  text-shadow: 0 1px 5px black;
+}
+.warning {
+  border-left: 3px solid var(--lime);
+  padding: 8px 16px;
+  color: #dedfd9;
+  font-size: 15px;
+}
+.warning strong {
+  color: var(--lime);
+}
+.requirements li {
+  font: inherit;
+  margin-block: 12px;
+}
+.requirements li::marker {
+  color: var(--lime);
+}
+.requirements {
+  padding-left: 18px;
 }
 .stage {
   height: var(--height);
@@ -633,9 +688,7 @@ footer {
   .hero .buttons {
     gap: 16px;
   }
-  h1 {
-    font-size: 5.9vw;
-  }
+
   .console {
     grid-template-columns: 1fr;
   }
@@ -655,11 +708,15 @@ footer {
     gap: 6px;
   }
   nav {
-    display: none;
+    font-size: clamp(11px, 3vw, 13px);
+    gap: 10px;
+    margin-right: 8px;
   }
   .github {
-    font-size: 11px;
-    padding: 11px 12px;
+    display: none;
+  }
+  .brand i {
+    flex-shrink: 0;
   }
   #journey {
     --height: 36svh;
@@ -681,18 +738,28 @@ footer {
     font-size: 9px;
     margin-top: 0;
   }
-  #journey .hero,
   #journey .chapter {
     width: 100%;
     min-height: 55svh;
     padding: 30px 0 64px;
   }
-  .scroll {
-    display: none;
-  }
   h1 {
-    font-size: 11.3vw;
-    margin: 16px 0;
+    font-size: 11.6vw;
+    line-height: 1;
+    margin: 22px 0;
+  }
+  .hero .buttons {
+    flex-direction: column;
+    gap: 16px;
+  }
+  .hero .tag {
+    font-size: 11px;
+  }
+  .hero img {
+    object-position: center;
+  }
+  .hero::before {
+    background: linear-gradient(#0003, #000b 30%, #0009 70%, #0006);
   }
   h2 {
     font-size: 11vw;
@@ -742,4 +809,46 @@ footer {
   * {
     transition: none !important;
   }
+}
+#steps {
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+#steps li {
+  font:
+    15px/1.45 Geist,
+    sans-serif;
+  counter-increment: step;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block: 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
+#steps li::before {
+  content: counter(step);
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  min-width: 24px;
+  text-align: center;
+  font: 13px/24px Geist;
+}
+#steps li[data-state='complete']::before {
+  content: '✓';
+  color: var(--lime);
+}
+#steps li[data-state='current'] {
+  color: var(--lime);
+}
+#steps li[data-state='failed'],
+#failure p {
+  color: #ffb691;
+}
+#steps li[data-state='failed']::before {
+  content: '!';
+}
+#log-panel summary {
+  font-size: 16px;
 }

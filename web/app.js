@@ -3,6 +3,17 @@ const state = find('#state');
 const logs = find('#logs');
 const mode = find('#mode');
 let activeReport;
+const steps = [...document.querySelectorAll('#steps li')];
+let currentStep;
+
+function advance(name) {
+  const next = steps.find((step) => step.dataset.step === name);
+  if (!next) return;
+  if (currentStep) currentStep.dataset.state = 'complete';
+  currentStep = next;
+  next.dataset.state = 'current';
+  state.textContent = next.textContent;
+}
 
 async function summarize(report, useAI) {
   activeReport = report;
@@ -101,8 +112,19 @@ function render(report, useAI = false) {
   );
 }
 
-const { provider, hosted } = await (await fetch('/config')).json();
-const hostedJob = hosted && (await import('/hosted.js')).requestJob;
+async function configuration() {
+  const response = await fetch('/config', {
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!response.ok) throw Error('Unable to load demo settings.');
+  const config = await response.json();
+  if (config.provider) {
+    find('#ai').disabled = false;
+    find('#ai').textContent = 'AI · ' + config.provider;
+  }
+  return config;
+}
+let settings = configuration().catch(() => null);
 
 async function run(job) {
   const controls = document.querySelectorAll(
@@ -111,10 +133,25 @@ async function run(job) {
   controls.forEach((control) => (control.disabled = true));
   find('#plan-recap').hidden = true;
   find('#intro').hidden = true;
-  logs.hidden = false;
+  find('#steps').hidden = false;
+  currentStep = null;
+  for (const step of steps) {
+    step.hidden = job === 'plan' && step.dataset.step !== 'plan';
+    delete step.dataset.state;
+  }
+  find('#failure').hidden = true;
+  find('#log-panel').hidden = false;
   logs.textContent = '';
-  state.textContent = job === 'demo' ? 'Running on Testnet' : 'Planning';
+  advance('plan');
   try {
+    if (!(await settings)) settings = configuration().catch(() => null);
+    const config = await settings;
+    if (!config)
+      throw Error(
+        'Could not reach the planning service. Check your connection.',
+      );
+    const hosted = config.hosted;
+    const hostedJob = hosted && (await import('/hosted.js')).requestJob;
     const response = hosted
       ? await hostedJob(job, mode.value === '1')
       : await fetch('/' + job + '?ai=' + mode.value, {
@@ -132,6 +169,8 @@ async function run(job) {
         const event = JSON.parse(line);
         if (event.error) throw Error(event.error);
         if (event.line) {
+          if (job === 'demo' && event.line.startsWith('Step: '))
+            advance(event.line.slice(6));
           logs.textContent += event.line + '\n';
           logs.scrollTop = logs.scrollHeight;
         }
@@ -148,8 +187,11 @@ async function run(job) {
           );
         }
         if (event.done) {
+          if (job === 'demo' && !event.report)
+            throw Error('Testnet report missing.');
+          currentStep.dataset.state = 'complete';
           state.textContent = event.report
-            ? 'Verified · see evidence below'
+            ? 'Success · Testnet checks passed'
             : 'Plan approved';
           if (event.report) {
             history.replaceState(null, '', '#proof');
@@ -169,7 +211,23 @@ async function run(job) {
     }
     throw Error('Connection closed before completion.');
   } catch (error) {
-    state.textContent = 'Run interrupted';
+    currentStep.dataset.state = 'failed';
+    state.textContent = 'Stopped · ' + currentStep.textContent;
+    const message =
+      /failed to fetch|networkerror|load failed|connection closed/i.test(
+        error.message,
+      )
+        ? 'Connection interrupted. Check your internet connection and retry.'
+        : error.message;
+    find('#failure p').textContent =
+      message +
+      (job === 'demo'
+        ? ' A retry starts a fresh demo. Results below are from the last successful run.'
+        : '');
+    find('#failure').hidden = false;
+    find('#retry').textContent =
+      job === 'demo' ? 'Retry with a fresh vault' : 'Retry plan';
+    find('#retry').onclick = () => run(job);
     logs.textContent += error.message;
     logs.scrollTop = logs.scrollHeight;
   } finally {
@@ -179,10 +237,3 @@ async function run(job) {
 
 for (const button of document.querySelectorAll('button[data-mode]'))
   button.onclick = () => run(button.dataset.mode);
-
-if (provider) {
-  find('#ai').disabled = false;
-  find('#ai').textContent = 'AI · ' + provider;
-}
-const recorded = await (await fetch('/evidence')).json();
-if (!activeReport) render(recorded);

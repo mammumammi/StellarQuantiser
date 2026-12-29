@@ -1,3 +1,4 @@
+import { homepage } from './homepage.js';
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
@@ -5,7 +6,7 @@ import { createInterface } from 'node:readline';
 import { recap } from './recap.js';
 
 const assets = new Map([
-  ['/', ['web/index.html', 'text/html']],
+  ['/vault.webp', ['web/vault.webp', 'image/webp']],
   ['/style.css', ['web/style.css', 'text/css']],
   ['/app.js', ['web/app.js', 'text/javascript']],
   ['/import.js', ['target/import.js', 'text/javascript']],
@@ -92,6 +93,10 @@ createServer((req, res) => {
   );
   const url = URL.parse(req.url, 'http://localhost');
   if (!url) return res.writeHead(400).end();
+  if (req.method === 'GET' && url.pathname === '/')
+    return res
+      .writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
+      .end(homepage());
   if (req.method === 'GET' && assets.has(url.pathname)) {
     const [file, type] = assets.get(url.pathname);
     return res.writeHead(200, { 'Content-Type': type }).end(readFileSync(file));

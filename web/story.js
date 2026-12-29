@@ -223,12 +223,22 @@ try {
   poster.hidden = false;
 }
 const stages = [
-  'Treasury vault · 100 XLM',
+  'Treasury vault · 100 test XLM',
   'Admin + upgrader',
-  'ML-DSA-65 · 100 XLM',
+  'ML-DSA-65 · 100 test XLM',
 ];
 const motion = gsap.matchMedia();
 motion.add('(prefers-reduced-motion: no-preference)', () => {
+  gsap.to('.hero img', {
+    scale: 1.18,
+    ease: 'none',
+    scrollTrigger: {
+      trigger: '.hero',
+      start: 'top top',
+      end: 'bottom top',
+      scrub: true,
+    },
+  });
   gsap.to('.scrollmeter', {
     scaleX: 1,
     ease: 'none',

@@ -22,6 +22,7 @@ function assertEqual(actual, expected) {
 }
 
 export async function runDemo(proposal, readWasm, savePlan = () => {}) {
+  console.log('Step: fund');
   await start();
   const legacy = address(owner);
   const vault = await deploy('vault', await readWasm('vault'), [
@@ -38,14 +39,17 @@ export async function runDemo(proposal, readWasm, savePlan = () => {}) {
   );
   const before = await balance();
   assertEqual(before, 100);
+  console.log('Step: account');
   const account = await deployAccount(await readWasm('account'));
   const steps = handoff(proposal.roles, account.id);
   savePlan({ vault: vault.id, steps });
   for (const role of proposal.roles)
     assertEqual(await read(call(vault.id, role)), owner);
   for (const { method, target } of steps) {
+    console.log('Step: ' + method);
     await send(method, call(vault.id, method, address(target)));
   }
+  console.log('Step: check');
   for (const role of proposal.roles)
     assertEqual(await read(call(vault.id, role)), account.id);
   const after = await balance();
@@ -61,6 +65,7 @@ export async function runDemo(proposal, readWasm, savePlan = () => {}) {
   // Simulate the control changes before submitting the only state-changing check.
   const controls = Object.keys(policy).filter((name) => name !== 'withdraw');
   for (const method of [...controls, 'withdraw']) {
+    if (method === 'withdraw') console.log('Step: withdraw');
     checks[method] = await checkAction(
       account.id,
       call(vault.id, method, ...args[method]),

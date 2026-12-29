@@ -8,7 +8,7 @@
     <script type="module" src="/app.js"></script>
     <script type="module" src="/import.js"></script>
     <script type="module" src="/story.js"></script>
-    <meta name="theme-color" content="#f6f7f6" />
+    <meta name="theme-color" content="#101110" />
   </head>
   <body>
     <header>
@@ -17,61 +17,100 @@
         <nav>
           <a href="#story">Why migrate</a>
           <a href="#workflow">Workflow</a>
-          <a href="#workspace">Workspace</a>
-          <a href="#proof">Evidence</a>
+          <a href="#workspace">Demo</a>
+          <a href="#proof">Test results</a>
           <a href="#compare">Compare</a>
         </nav>
-        <a class="github" href="#import">Inspect contract ↗</a>
+        <a class="github" href="https://github.com/mammumammi/StellarQuantiser"
+          >GitHub ↗</a
+        >
       </div>
       <div class="scrollmeter"></div>
     </header>
     <main>
+      <section class="hero">
+        <img
+          src="/vault.webp"
+          alt=""
+          fetchpriority="high"
+          width="1536"
+          height="1024"
+        />
+        <div class="tag"><b></b>Stellar Testnet only</div>
+        <h1>Change the keys.<br /><em>Keep the vault.</em></h1>
+        <p>
+          Protect your Stellar vault against future quantum threats without
+          moving your funds.
+        </p>
+        <div class="buttons">
+          <a class="primary" href="#workspace">Try the demo ↗</a>
+          <a class="link" href="#import">Inspect your contract ↓</a>
+        </div>
+        <small>Demo with test funds, no wallet needed.</small>
+      </section>
       <div id="journey">
         <div class="stage" aria-hidden="true">
           <div class="orbit">
             <div class="poster"></div>
             <canvas id="vault-art"></canvas>
           </div>
-          <span id="legend">Treasury vault · 100 XLM</span>
+          <span id="legend">Treasury vault · 100 test XLM</span>
         </div>
-        <section class="hero">
-          <div class="tag"><b></b>Soroban contracts · Stellar Testnet</div>
-          <h1>Change the keys.<br /><em>Keep the vault.</em></h1>
-          <p>
-            Move a Stellar vault to post-quantum approval. Keep its address, its
-            funds and every integration that points to it.
-          </p>
-          <div class="buttons">
-            <a class="primary" href="#import">Inspect a contract ↘</a
-            ><a class="link" href="#workspace">Try the demo ↗</a>
-          </div>
-          <a class="scroll" href="#story">↓ &nbsp; Explore the handoff</a>
-        </section>
         <section id="story" class="chapter">
-          <div class="tag">Why migrate · The risk</div>
+          <div class="tag">Quantum preparedness · Today</div>
+          <h2>Why prepare <em>now?</em></h2>
+          <p>
+            Today’s quantum computers can’t forge the Ed25519 signatures used by
+            classic Stellar accounts. A future, sufficiently powerful machine
+            could.
+          </p>
+          <p>
+            A classic address starting with G encodes a public key. Requiring
+            two Ed25519 signatures can protect against one stolen key, but both
+            still rely on the same signature technology.
+          </p>
+          <a
+            class="link"
+            href="https://www.quanchain.ai/blog/stellar-xlm-quantum-security"
+            target="_blank"
+            rel="noopener"
+            >Read about multisignature risk ↗</a
+          >
+        </section>
+        <section class="chapter">
+          <div class="tag">The risk · Testnet example</div>
           <h2>One vault.<br /><em>Two powers.</em></h2>
           <p>
-            A powerful enough quantum computer could forge today’s Ed25519
-            signatures. For a treasury holding 100 XLM, that puts two
-            permissions at risk.
+            Imagine a vault holding 100 test XLM. The admin is the person or
+            account allowed to spend it. The upgrader can replace the code that
+            sets the spending rules.
           </p>
           <p>
-            The admin can spend the money. The upgrader can rewrite the spending
-            rules. Protect only the admin and the old key could still change the
-            code.
+            Moving only the admin leaves the old upgrader free to rewrite those
+            rules. That’s why the demo checks both roles.
           </p>
         </section>
         <section class="chapter">
-          <div class="tag">The handoff · ML-DSA-65</div>
+          <div class="tag">The handoff · Contract accounts</div>
           <h2>A new way to<br /><em>say yes.</em></h2>
           <p>
-            Both roles move to a smart account that checks ML-DSA-65, a
-            signature designed to resist quantum attacks. The vault still holds
-            100 XLM.
+            A smart account is a contract that decides which approvals count.
+            Our vault hands both roles to one that requires ML-DSA-65, a digital
+            signature designed to resist quantum attacks.
           </p>
           <p>
-            How do we know it worked? Try the old key, then authorize a 10 XLM
-            withdrawal with the new one.
+            This demonstrates the first stage of Stellar’s plan. The account
+            paying transaction fees still uses Ed25519. Stellar plans separate
+            support for post-quantum signers on classic accounts.
+          </p>
+          <p>
+            <a
+              class="link"
+              href="https://stellar.org/blog/foundation-news/introducing-the-quantum-preparedness-plan"
+              target="_blank"
+              rel="noopener"
+              >Stellar’s Quantum Preparedness Plan ↗</a
+            >
           </p>
           <a class="link" href="#workflow">Follow the workflow ↓</a>
         </section>
@@ -85,7 +124,7 @@
             rules or let two AI agents review the same code independently.
           </p>
           <a class="primary" id="try-sample" href="#workspace"
-            >Run the sample ↗</a
+            >Try the demo ↗</a
           >
         </div>
         <div>
@@ -109,17 +148,18 @@
           <details>
             <summary>Transfer control in place</summary>
             <p>
-              The demo funds a new Testnet vault with 100 XLM, deploys an ML-DSA
-              smart account and transfers each role in a separate transaction.
-              It reads both roles and the balance back from Stellar.
+              The demo funds a new Testnet vault with 100 test XLM, deploys an
+              ML-DSA smart account and transfers each role in a separate
+              transaction. It reads both roles and the balance back from
+              Stellar.
             </p>
           </details>
           <details>
             <summary>Test both keys</summary>
             <p>
               Simulations check that the old key alone fails for all four
-              actions. The new account approves a real 10 test XLM withdrawal.
-              Open the receipt to check the ledger, then download the report.
+              actions. The new account approves a 10 test XLM withdrawal. Open
+              the receipt to check the ledger, then download the report.
             </p>
           </details>
         </div>
@@ -148,15 +188,25 @@
             <input id="upload" type="file" accept=".rs,.wasm" />
           </div>
           <div class="output">
-            <h3>Follow a live vault</h3>
+            <h3>Can I migrate this vault?</h3>
+            <ul class="requirements">
+              <li>
+                Use a deployed Stellar Testnet ID. Its compiled code must match
+                the sample vault exactly.
+              </li>
+              <li>
+                Connect Varial on Testnet with the account holding both roles.
+                To finish a partial handoff, control the remaining role and use
+                the original key backup.
+              </li>
+              <li>
+                Save the new private key securely and confirm the backup before
+                signing each transfer.
+              </li>
+            </ul>
             <p>
-              Fetch a deployed address to see its code and available permissions
-              in the workspace. Use the example to explore a vault after
-              migration.
-            </p>
-            <p>
-              Files stay in your browser. A local file can show functions, but
-              only a live address can tell you who holds a role today.
+              Anyone can inspect an address. Uploads stay in your browser and
+              show code or functions only. Other builds need manual review.
             </p>
             <a class="link" href="/vault.wasm" download="vault.wasm"
               >Download sample Wasm ↓</a
@@ -168,7 +218,7 @@
       <section id="workspace" class="panel" tabindex="-1">
         <div class="tag">Review the handoff</div>
         <div class="heading">
-          <h2>Workspace</h2>
+          <h2 id="workspace-title">Demo</h2>
           <div class="buttons">
             <button id="show-import" hidden>My contract</button
             ><button id="show-demo" aria-pressed="true">Sample demo</button>
@@ -202,6 +252,11 @@
               private file to use the new account. Each role transfer takes
               effect separately.
             </p>
+            <p class="warning">
+              <strong>Back up your key.</strong> One ML-DSA key will control
+              spending and upgrades. Losing it could lock you out of both. To
+              resume a partial transfer, select the original backup.
+            </p>
             <button id="backup">Save new Testnet key ↓</button>
             <label for="key">Your StellarQuantiser Testnet key backup</label>
             <input type="file" id="key" accept=".sqkey" />
@@ -211,12 +266,20 @@
           </div>
         </div>
         <div id="demo">
+          <noscript
+            >Enable JavaScript to run the demo.
+            <a class="link" href="#proof"
+              >View recorded test results ↓</a
+            ></noscript
+          >
           <div class="console">
             <div class="setup">
               <h3>Sample treasury vault</h3>
               <p>
-                Each live run creates a fresh vault with 100 test XLM. No wallet
-                required.
+                <strong>Plan only</strong> previews the changes without sending
+                transactions. <strong>Run on Testnet</strong> creates a fresh
+                vault with 100 test XLM and tests the handoff. Allow about 1–3
+                minutes, longer if the network or AI is busy.
               </p>
               <a class="link" href="/source" target="_blank" rel="noopener"
                 >View vault source ↗</a
@@ -224,9 +287,14 @@
               <select id="mode">
                 <option value="0">Rule-based</option>
                 <option id="ai" value="1" disabled>
-                  AI · configure on server
+                  AI mode unavailable in this demo
                 </option>
               </select>
+              <p class="warning">
+                <strong>One key controls both roles.</strong> Losing it could
+                lock you out of spending and upgrades. This demo uses a
+                temporary key and test funds only.
+              </p>
               <div class="buttons">
                 <button data-mode="plan">Plan only</button
                 ><button class="primary" data-mode="demo">
@@ -244,7 +312,25 @@
                 <h3>Verification agent</h3>
                 <p>Checks withdrawals, upgrades and both role transfers.</p>
               </div>
-              <pre hidden id="logs" tabindex="0"></pre>
+              <ol id="steps" hidden>
+                <li data-step="plan">Review both permissions</li>
+                <li data-step="fund">Create and fund the vault</li>
+                <li data-step="account">Deploy the smart account</li>
+                <li data-step="set_admin">Transfer spending control</li>
+                <li data-step="set_upgrader">Transfer upgrade control</li>
+                <li data-step="check">Verify roles and test the old key</li>
+                <li data-step="withdraw">
+                  Approve withdrawal and check balance
+                </li>
+              </ol>
+              <div id="failure" hidden>
+                <p role="alert"></p>
+                <button id="retry">Retry</button>
+              </div>
+              <details hidden id="log-panel">
+                <summary>Technical log</summary>
+                <pre id="logs" tabindex="0"></pre>
+              </details>
             </div>
           </div>
 
@@ -260,7 +346,7 @@
         </div>
         <div id="demo-proof">
           <div class="heading">
-            <h2>Testnet <em>evidence.</em></h2>
+            <h2>Test <em>results.</em></h2>
             <a
               id="download"
               class="link"
@@ -272,10 +358,14 @@
           <p id="caption">Recorded run · Local Qwen model</p>
           <aside id="recap" aria-live="polite">
             <div class="tag" id="recap-title">Recorded result</div>
-            <p id="recap-text"></p>
+            <p id="recap-text">
+              The vault kept 100 test XLM through both transfers. The old key
+              alone failed all four simulations. The new account approved a 10
+              test XLM withdrawal, leaving 90.
+            </p>
           </aside>
-          <div class="metrics" id="balances"></div>
-          <div id="ids"></div>
+          <div class="metrics" id="balances"><!-- balances --></div>
+          <div id="ids"><!-- contracts --></div>
           <table>
             <thead>
               <tr>
@@ -284,15 +374,17 @@
                 <th>ML-DSA-65</th>
               </tr>
             </thead>
-            <tbody></tbody>
+            <tbody>
+              <!-- checks -->
+            </tbody>
           </table>
           <p>
             Old-key results are enforced simulations. Confirmed transactions
             have public receipts.
           </p>
-          <details>
+          <details open>
             <summary>Transaction receipts</summary>
-            <div id="receipts"></div>
+            <div id="receipts"><!-- receipts --></div>
           </details>
         </div>
       </section>

@@ -28,6 +28,7 @@ let reference;
 let accountWasm;
 
 function showWorkspace(imported) {
+  byId('workspace-title').textContent = imported ? 'Contract review' : 'Demo';
   byId('inspection').hidden = !imported;
   byId('inspection-proof').hidden = !imported;
   byId('demo').hidden = imported;
@@ -38,9 +39,7 @@ function showWorkspace(imported) {
 
 byId('show-import').onclick = () => showWorkspace(true);
 byId('show-demo').onclick = () => showWorkspace(false);
-for (const link of document.querySelectorAll(
-  '#journey a[href="#workspace"], #try-sample',
-))
+for (const link of document.querySelectorAll('a[href="#workspace"]'))
   link.onclick = (event) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
       return;

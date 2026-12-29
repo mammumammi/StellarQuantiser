@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { planMigration } from './planning.js';
+import { recap } from './recap.js';
 
 const source = readFileSync(new URL('./source', import.meta.url), 'utf8');
 let cachedPlan;
@@ -32,9 +33,15 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.writeHead(405, { Allow: 'GET, POST' }).end();
   }
-  const ai =
-    new URL(req.url, 'https://localhost').searchParams.get('ai') === '1';
-  if (ai && req.headers['x-sq-run'] !== '1') return res.writeHead(403).end();
+  const query = new URL(req.url, 'https://localhost').searchParams;
+  const ai = query.get('ai') === '1';
+  if ((ai || query.has('draft')) && req.headers['x-sq-run'] !== '1')
+    return res.writeHead(403).end();
+  if (query.has('draft'))
+    return recap(res, query, {
+      AI_PROVIDER: 'openrouter',
+      OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY,
+    });
   let proposal;
   try {
     proposal = await (ai ? aiPlan() : planMigration(source, {}));

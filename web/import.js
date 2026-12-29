@@ -18,10 +18,108 @@ import {
 const byId = (id) => document.getElementById(id);
 const status = byId('status');
 const analysis = byId('analysis');
-const controls = byId('import').querySelectorAll('button,input');
+const controls = document.querySelectorAll(
+  '#import button,#import input,#workspace input,#workspace button,#mode',
+);
+const message = byId('lookup-message');
+const evidence = byId('inspection-data');
 let selected;
 let reference;
 let accountWasm;
+
+function showWorkspace(imported) {
+  byId('inspection').hidden = !imported;
+  byId('inspection-proof').hidden = !imported;
+  byId('demo').hidden = imported;
+  byId('demo-proof').hidden = imported;
+  byId('show-demo').setAttribute('aria-pressed', String(!imported));
+  byId('show-import').setAttribute('aria-pressed', String(imported));
+}
+
+byId('show-import').onclick = () => showWorkspace(true);
+byId('show-demo').onclick = () => showWorkspace(false);
+for (const link of document.querySelectorAll(
+  '#journey a[href="#workspace"], #try-sample',
+))
+  link.onclick = (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return;
+    event.preventDefault();
+    if (!byId('show-demo').disabled) showWorkspace(false);
+    openWorkspace();
+  };
+
+function explain(result) {
+  if (!result.permissions) {
+    if (result.supported)
+      return 'This file matches the sample vault. Fetch its deployed address to check who can spend funds or change the code.';
+    return 'The interface alone cannot tell us which keys are required. Review the authorization checks and role storage in the original source before making a change.';
+  }
+  const { admin, upgrader } = result.permissions;
+  const protectedRoles = roles.filter(
+    (role) => result.permissions[role].status === 'ML-DSA-65 account',
+  );
+  if (protectedRoles.length === 2)
+    return admin.address === upgrader.address
+      ? 'The same post-quantum account controls spending and code changes. Both roles have moved to ML-DSA. Losing its signing key could block both actions.'
+      : 'Spending and code changes each require an ML-DSA account. They are controlled by different accounts.';
+  if (protectedRoles.length)
+    return protectedRoles[0] === 'admin'
+      ? 'Spending requires ML-DSA. The upgrader can still replace those spending rules, and its signing requirements need review.'
+      : 'Upgrades require ML-DSA. The account that controls withdrawals and admin changes still needs review.';
+  return 'We could not verify an ML-DSA requirement for either role. Check who can spend funds and who can replace the code before handing over control.';
+}
+
+function showInspection(result) {
+  byId('show-import').hidden = false;
+  showWorkspace(true);
+  message.textContent = '';
+  byId('insight').textContent = explain(result);
+  evidence.replaceChildren();
+  add(
+    evidence,
+    'h3',
+    result.id ? 'Live Testnet snapshot' : 'Local file snapshot',
+  );
+  if (result.id) {
+    const link = add(evidence, 'a', result.id + ' ↗');
+    link.className = 'link';
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.href = 'https://stellar.expert/explorer/testnet/contract/' + result.id;
+  } else add(evidence, 'p', result.name);
+  add(
+    evidence,
+    'p',
+    result.methods.length +
+      ' public functions · ' +
+      (result.supported ? 'Supported vault build' : 'Manual review required'),
+  );
+  add(evidence, 'code', 'SHA-256 · ' + result.sha);
+  if (result.permissions) {
+    for (const role of roles) {
+      const { address, status } = result.permissions[role];
+      add(evidence, 'p', role + ' · ' + status);
+      add(evidence, 'code', address);
+    }
+  }
+  for (const link of byId('timeline').querySelectorAll('a')) {
+    const copy = link.cloneNode(true);
+    copy.className = 'link';
+    copy.textContent = 'Transaction ' + link.href.split('/').pop() + ' ↗';
+    add(evidence, 'p', '').append(copy);
+  }
+  openWorkspace();
+}
+
+function openWorkspace() {
+  const workspace = byId('workspace');
+  history.replaceState(null, '', '#workspace');
+  workspace.focus({ preventScroll: true });
+  requestAnimationFrame(() =>
+    workspace.scrollIntoView({ behavior: 'instant' }),
+  );
+}
 
 async function loadBuild() {
   const [source, vault, account] = await Promise.all(
@@ -59,10 +157,10 @@ function log(text) {
 
 function render(result) {
   selected = result;
+  showInspection(result);
   analysis.replaceChildren();
   add(analysis, 'h3', result.id ? 'Deployed Wasm' : 'Local inspection');
   add(analysis, 'p', result.id || result.name);
-  add(analysis, 'code', 'SHA-256 · ' + result.sha);
   add(analysis, 'h3', 'Public functions');
   add(
     analysis,
@@ -151,6 +249,8 @@ async function perform(action) {
     await action();
   } catch (error) {
     status.textContent = 'Action stopped';
+    if (!selected)
+      message.textContent = error.message || 'Unable to inspect this contract.';
     log(error.message || 'Unable to complete this request.');
   } finally {
     controls.forEach((control) => (control.disabled = false));
@@ -159,6 +259,9 @@ async function perform(action) {
 
 function reset() {
   selected = null;
+  showWorkspace(false);
+  byId('show-import').hidden = true;
+  message.textContent = 'Inspecting…';
   byId('change').hidden = true;
   byId('key').value = '';
   byId('timeline').replaceChildren();
@@ -169,6 +272,7 @@ function reset() {
 
 byId('contract').oninput = () => {
   reset();
+  message.textContent = '';
   status.textContent = 'Ready to fetch';
 };
 byId('lookup').onsubmit = (event) => {
@@ -190,10 +294,11 @@ byId('lookup').onsubmit = (event) => {
 };
 byId('example').onclick = async () => {
   await perform(async () => {
+    reset();
     const example = await (await fetch('/evidence')).json();
     byId('contract').value = example.vault;
   });
-  byId('lookup').requestSubmit();
+  if (message.textContent === 'Inspecting…') byId('lookup').requestSubmit();
 };
 byId('upload').onchange = () =>
   perform(async () => {

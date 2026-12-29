@@ -61,3 +61,33 @@ test('Ollama receives no credentials and unsupported actions stop planning', asy
     /Invalid/,
   );
 });
+
+test('AI recap accepts only known demo outcomes and omits visitor data', async (t) => {
+  const { recap } = await import('./recap.js');
+  const env = { AI_PROVIDER: 'openrouter', OPENROUTER_API_KEY: 'test-only' };
+  const summary =
+    'Both roles moved to the new account. The old key failed in simulation.';
+  const request = t.mock.method(globalThis, 'fetch', async (url, options) => {
+    const prompt = JSON.parse(options.body).messages[1].content;
+    assert.match(prompt, /missed code changes/);
+    assert.doesNotMatch(prompt, /private-input/);
+    return Response.json({
+      choices: [{ message: { content: JSON.stringify({ summary }) } }],
+    });
+  });
+  const res = {
+    writeHead(status) {
+      this.status = status;
+      return this;
+    },
+    end(body) {
+      this.body = body;
+    },
+  };
+  await recap(res, new URLSearchParams('draft=private-input'), env);
+  assert.equal(res.status, 400);
+  await recap(res, new URLSearchParams('draft=admin&notes=private-input'), env);
+  assert.equal(res.status, 200);
+  assert.equal(JSON.parse(res.body).summary, summary);
+  assert.equal(request.mock.callCount(), 1);
+});

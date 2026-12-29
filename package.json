@@ -5,7 +5,9 @@
     "@noble/post-quantum": "0.8.1",
     "@stellar/stellar-sdk": "17.5.0",
     "@stellar/varial-sdk": "7.0.0",
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "gsap": "3.13.0",
+    "three": "0.180.0"
   },
   "name": "stellarquantiser",
   "type": "module",
@@ -15,7 +17,7 @@
     "plan": "node plan.js",
     "build:vercel": "stellar contract build --locked && node build-vercel.js",
     "start": "stellar contract build --locked && npm run bundle && node server.js",
-    "bundle": "esbuild web/import.js --bundle --platform=browser --format=esm --minify --outfile=target/import.js"
+    "bundle": "esbuild web/import.js web/story.js --bundle --platform=browser --format=esm --minify --outdir=target"
   },
   "overrides": {
     "axios": "1.23.0",

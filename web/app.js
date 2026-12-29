@@ -2,6 +2,52 @@ const find = (selector) => document.querySelector(selector);
 const state = find('#state');
 const logs = find('#logs');
 const mode = find('#mode');
+let activeReport;
+
+async function summarize(report, useAI) {
+  activeReport = report;
+  const title = find('#recap-title');
+  const text = find('#recap-text');
+  const { before, after, final } = report.balancesXLM;
+  const { checks, proposal } = report;
+  const withdrawal = checks.withdraw;
+  const passed = ['set_admin', 'set_upgrader', 'upgrade', 'withdraw'].every(
+    (action) =>
+      checks[action]?.oldAdmin === 'rejected' &&
+      checks[action]?.mlDsa65 ===
+        (action === 'withdraw' ? 'confirmed' : 'simulated'),
+  );
+  title.textContent = 'Run summary';
+  text.textContent =
+    'The vault held ' +
+    before +
+    ' XLM before the handoff, ' +
+    after +
+    ' XLM immediately after and ' +
+    final +
+    ' XLM after the payout.';
+  if (!passed || before !== 100 || after !== 100 || final !== 90) return;
+  text.textContent =
+    'The vault kept all 100 XLM while spending and upgrade control moved to the new account. The old key alone failed all four simulations. A 10 XLM withdrawal approved by the new account left 90 XLM.';
+  if (!useAI) return;
+  title.textContent = 'Writing AI recap…';
+  const draft = proposal.missing.length ? proposal.initial[0] : 'complete';
+  try {
+    const response = await fetch('/plan?draft=' + draft, {
+      method: 'POST',
+      headers: { 'X-SQ-Run': '1' },
+      signal: AbortSignal.timeout(30000),
+    });
+    if (!response.ok) throw Error();
+    const { summary } = await response.json();
+    if (activeReport !== report) return;
+    title.textContent = 'AI recap · withdrawal ledger ' + withdrawal.ledger;
+    text.textContent = summary;
+  } catch {
+    if (activeReport === report)
+      title.textContent = 'Run summary · AI recap unavailable';
+  }
+}
 
 function element(tag, text) {
   const node = document.createElement(tag);
@@ -20,7 +66,8 @@ function link(label, value, type) {
   return row;
 }
 
-function render(report) {
+function render(report, useAI = false) {
+  summarize(report, useAI);
   const { before, after, final } = report.balancesXLM;
   const metrics = [
     ['Before', before],
@@ -59,9 +106,10 @@ const hostedJob = hosted && (await import('/hosted.js')).requestJob;
 
 async function run(job) {
   const controls = document.querySelectorAll(
-    '#workspace button,#workspace select',
+    '#workspace button,#workspace select,#import button,#import input',
   );
   controls.forEach((control) => (control.disabled = true));
+  find('#plan-recap').hidden = true;
   find('#intro').hidden = true;
   logs.hidden = false;
   logs.textContent = '';
@@ -88,7 +136,7 @@ async function run(job) {
           logs.scrollTop = logs.scrollHeight;
         }
         if (event.report) {
-          render(event.report);
+          render(event.report, mode.value === '1');
           find('#caption').textContent =
             'Latest run · ' + mode.selectedOptions[0].textContent;
           const download = find('#download');
@@ -103,6 +151,18 @@ async function run(job) {
           state.textContent = event.report
             ? 'Verified · see evidence below'
             : 'Plan approved';
+          if (event.report) {
+            history.replaceState(null, '', '#proof');
+            find('#proof').focus({ preventScroll: true });
+            requestAnimationFrame(() =>
+              find('#proof').scrollIntoView({ behavior: 'instant' }),
+            );
+          } else {
+            const recap = find('#plan-recap');
+            recap.textContent =
+              'The plan covers spending and code changes. No funds moved. Choose Run on Testnet to create a fresh vault and test both permissions.';
+            recap.hidden = false;
+          }
           return;
         }
       }
@@ -124,4 +184,5 @@ if (provider) {
   find('#ai').disabled = false;
   find('#ai').textContent = 'AI · ' + provider;
 }
-render(await (await fetch('/evidence')).json());
+const recorded = await (await fetch('/evidence')).json();
+if (!activeReport) render(recorded);

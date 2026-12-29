@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
+import { recap } from './recap.js';
 
 const assets = new Map([
   ['/', ['web/index.html', 'text/html']],
@@ -16,7 +17,7 @@ const assets = new Map([
     '/account.wasm',
     ['target/wasm32v1-none/release/account.wasm', 'application/wasm'],
   ],
-  ['/quantum.webp', ['web/quantum.webp', 'image/webp']],
+  ['/story.js', ['target/story.js', 'text/javascript']],
   [
     '/geist.woff2',
     [
@@ -103,8 +104,11 @@ createServer((req, res) => {
     req.method === 'POST' &&
     req.headers['x-sq-run'] === '1' &&
     ['/plan', '/demo'].includes(url.pathname)
-  )
+  ) {
+    if (url.pathname === '/plan' && url.searchParams.has('draft'))
+      return recap(res, url.searchParams, process.env);
     return run(res, url.pathname.slice(1), url.searchParams.get('ai') === '1');
+  }
   res.writeHead(404).end();
 }).listen(3000, '127.0.0.1', () =>
   console.log('StellarQuantiser listening on port 3000'),

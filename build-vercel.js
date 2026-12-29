@@ -15,7 +15,6 @@ const assets = {
   '/index.html': 'web/index.html',
   '/style.css': 'web/style.css',
   '/app.js': 'web/app.js',
-  '/quantum.webp': 'web/quantum.webp',
   '/source': source,
   '/evidence': 'testnet-evidence.json',
   '/vault.wasm': 'target/wasm32v1-none/release/vault.wasm',
@@ -59,7 +58,12 @@ await Promise.all([
     ],
   }),
   build({
-    entryPoints: ['web/import.js', 'web/hosted.js', 'web/worker.js'],
+    entryPoints: [
+      'web/import.js',
+      'web/hosted.js',
+      'web/worker.js',
+      'web/story.js',
+    ],
     bundle: true,
     platform: 'browser',
     format: 'esm',

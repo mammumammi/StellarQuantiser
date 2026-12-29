@@ -103,13 +103,17 @@ function showInspection(result) {
       add(evidence, 'code', address);
     }
   }
+  appendReceipts();
+  openWorkspace();
+}
+
+function appendReceipts() {
   for (const link of byId('timeline').querySelectorAll('a')) {
     const copy = link.cloneNode(true);
     copy.className = 'link';
     copy.textContent = 'Transaction ' + link.href.split('/').pop() + ' ↗';
     add(evidence, 'p', '').append(copy);
   }
-  openWorkspace();
 }
 
 function openWorkspace() {
@@ -385,15 +389,34 @@ byId('handoff').onclick = () =>
         );
       return TransactionBuilder.fromXDR(signed.signedTxXdr, networkPassphrase);
     };
-    const after = await migrate({
-      id: selected.id,
-      reference,
-      owner,
-      publicKey,
-      accountWasm,
-      sign,
-      log,
-    });
+    let after;
+    try {
+      after = await migrate({
+        id: selected.id,
+        reference,
+        owner,
+        publicKey,
+        accountWasm,
+        sign,
+        log,
+      });
+    } catch (error) {
+      // Each role settles independently, even if a later signature is declined.
+      try {
+        render(await inspectVault(selected.id, reference));
+      } catch {
+        const warning =
+          'Could not refresh permissions. Fetch the vault again before retrying.';
+        byId('change').hidden = true;
+        byId('insight').textContent = warning;
+        analysis.replaceChildren();
+        evidence.replaceChildren();
+        add(evidence, 'h3', selected.id);
+        add(evidence, 'p', warning);
+        appendReceipts();
+      }
+      throw error;
+    }
     render(after);
     byId('key').value = '';
     log(

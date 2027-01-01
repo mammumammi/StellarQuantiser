@@ -83,6 +83,9 @@ function link(label, value, type) {
 }
 
 function render(report, useAI = false) {
+  find('#ids').dataset.vault = report.vault;
+  find('#ids').dataset.account = report.account;
+  find('#comparison').replaceChildren();
   summarize(report, useAI);
   const { before, after, final } = report.balancesXLM;
   const metrics = [

@@ -39,7 +39,9 @@ export async function describeFile(bytes, rust, reference) {
         'require_auth',
         'require_auth_for_args',
         'ed25519_verify',
+        'ml_dsa_44_verify',
         'ml_dsa_65_verify',
+        'ml_dsa_87_verify',
         'update_current_contract_wasm',
       ].filter((name) => source.includes(name + '(')),
     };
@@ -95,18 +97,38 @@ export async function inspectVault(id, reference) {
     throw Error('Deployed code changed. Inspect again.');
   if (!file.supported) return { id, ...file };
   const permissions = {};
+  const signers = new Map();
   for (const role of roles) {
     const address = field(data, role);
-    let status = 'Custom account · manual review';
-    if (StrKey.isValidEd25519PublicKey(address))
-      status = 'Classic account · ML-DSA requirement unverified';
-    else {
-      const signer = await instance(address).catch(() => null);
-      if (signer?.sha === reference.account) status = 'ML-DSA-65 account';
+    if (!signers.has(address)) {
+      signers.set(address, await inspectSigner(address, reference));
     }
-    permissions[role] = { address, status };
+    permissions[role] = signers.get(address);
   }
   return { id, ...file, permissions };
+}
+
+async function inspectSigner(address, reference) {
+  if (StrKey.isValidEd25519PublicKey(address))
+    return {
+      address,
+      status: 'Classic account · ML-DSA requirement unverified',
+    };
+  const signer = await instance(address).catch(() => null);
+  if (!signer)
+    return { address, status: 'Account lookup inconclusive · retry' };
+  if (signer.sha !== reference.account)
+    return { address, status: 'Custom account · manual review' };
+  const key = field(signer, 'key');
+  if (!(key instanceof Uint8Array) || key.length !== 1952)
+    throw Error('Unexpected ML-DSA public key format.');
+  return {
+    address,
+    status: 'ML-DSA-65 account',
+    algorithm: 'ML-DSA-65',
+    keyFingerprint: digest(key),
+    accountHash: signer.sha,
+  };
 }
 
 async function submit(owner, op, sign, log) {

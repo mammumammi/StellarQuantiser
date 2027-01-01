@@ -655,6 +655,20 @@ pre {
 .tag {
   overflow-wrap: anywhere;
 }
+.live-review {
+  background: white;
+  padding: clamp(18px, 3vw, 36px);
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+  margin: 24px 0;
+}
+.live-review h3 {
+  margin: 0;
+}
+#comparison:not(:empty) {
+  border-top: 1px solid var(--line);
+  margin-top: 20px;
+}
 #recap {
   background: linear-gradient(110deg, #efffc1, white);
   border-color: #c5d494;

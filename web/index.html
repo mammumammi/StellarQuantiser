@@ -195,7 +195,10 @@
               />
               <div class="buttons">
                 <button class="primary">Fetch contract ↗</button
-                ><button type="button" id="example">Use example</button>
+                ><button type="button" id="example">Use PQC example</button>
+                <button type="button" id="classic-example">
+                  Use classic example
+                </button>
               </div>
             </form>
             <label for="upload"
@@ -441,6 +444,15 @@
           </aside>
           <div class="metrics" id="balances"><!-- balances --></div>
           <div id="ids"><!-- contracts --></div>
+          <aside class="live-review">
+            <h3>Who controls this vault today?</h3>
+            <p>
+              Compare the current Testnet role holders with the account in this
+              report. This read-only check needs no wallet.
+            </p>
+            <button id="recheck" type="button">Recheck live permissions</button>
+            <div id="comparison" role="status"></div>
+          </aside>
           <table>
             <thead>
               <tr>

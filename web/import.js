@@ -1,4 +1,5 @@
 import { TransactionBuilder } from '@stellar/stellar-sdk';
+import { compareReport, coverage, inventory } from '../inventory.js';
 import { ml_dsa65 } from '@noble/post-quantum/ml-dsa.js';
 import {
   requestAccess,
@@ -58,12 +59,12 @@ function explain(result) {
   }
   const { admin, upgrader } = result.permissions;
   const protectedRoles = roles.filter(
-    (role) => result.permissions[role].status === 'ML-DSA-65 account',
+    (role) => result.permissions[role].algorithm === 'ML-DSA-65',
   );
   if (protectedRoles.length === 2)
-    return admin.address === upgrader.address
-      ? 'The same post-quantum account controls spending and code changes. Both roles have moved to ML-DSA. Losing its signing key could block both actions.'
-      : 'Spending and code changes each require an ML-DSA account. They are controlled by different accounts.';
+    return admin.keyFingerprint === upgrader.keyFingerprint
+      ? 'One ML-DSA key controls spending and code changes. Losing that key could block both actions.'
+      : 'Spending and code changes require separate ML-DSA keys.';
   if (protectedRoles.length)
     return protectedRoles[0] === 'admin'
       ? 'Spending requires ML-DSA. The upgrader can still replace those spending rules, and its signing requirements need review.'
@@ -75,6 +76,30 @@ function guide(key, id = 'inspection-guide') {
   byId(id).dispatchEvent(
     new CustomEvent('vault-stage', { bubbles: true, detail: key }),
   );
+}
+
+function showInventory(parent, result) {
+  const count = coverage(result);
+  add(
+    parent,
+    'h3',
+    count
+      ? count.verified + ' of ' + count.total + ' actions require ML-DSA-65'
+      : 'Live signature requirements unknown',
+  );
+  add(
+    parent,
+    'p',
+    count
+      ? 'Based on the vault and signer code for withdrawals, upgrades and both role transfers. Transaction fees are outside this check.'
+      : 'The inventory lists available evidence. Only a matching deployed vault can establish role coverage.',
+  );
+  const link = add(parent, 'a', 'Download crypto inventory · CycloneDX 1.6 ↓');
+  link.className = 'link';
+  link.download = 'stellar-' + result.sha.slice(0, 12) + '.cdx.json';
+  link.href =
+    'data:application/json;charset=utf-8,' +
+    encodeURIComponent(JSON.stringify(inventory(result), null, 2));
 }
 
 function showInspection(result) {
@@ -96,6 +121,7 @@ function showInspection(result) {
   byId('matched-build').hidden = !result.supported;
   byId('insight').textContent = explain(result);
   evidence.replaceChildren();
+  showInventory(evidence, result);
   add(
     evidence,
     'h3',
@@ -121,6 +147,12 @@ function showInspection(result) {
       const { address, status } = result.permissions[role];
       add(evidence, 'p', role + ' · ' + status);
       add(evidence, 'code', address);
+      if (result.permissions[role].keyFingerprint)
+        add(
+          evidence,
+          'p',
+          'Public key SHA-256 · ' + result.permissions[role].keyFingerprint,
+        );
     }
   }
   appendReceipts();
@@ -330,6 +362,11 @@ byId('lookup').onsubmit = (event) => {
     );
   });
 };
+byId('classic-example').onclick = () => {
+  byId('contract').value =
+    'CBPKDE2K5JLJ7EH2LW7QRTOUV5BIQVIPAJCR6PE26XDONZELXLHMCXUG';
+  byId('lookup').requestSubmit();
+};
 byId('example').onclick = async () => {
   await perform(async () => {
     reset();
@@ -337,6 +374,33 @@ byId('example').onclick = async () => {
     byId('contract').value = example.vault;
   });
   if (message.textContent === 'Inspecting…') byId('lookup').requestSubmit();
+};
+byId('recheck').onclick = async (event) => {
+  const button = event.currentTarget;
+  const panel = byId('comparison');
+  // A new demo may finish while the RPC request is in flight.
+  const output = document.createElement('div');
+  panel.replaceChildren(output);
+  output.textContent = 'Reading current Testnet permissions…';
+  button.disabled = true;
+  try {
+    const ids = byId('ids').dataset;
+    const report = ids.vault
+      ? { ...ids }
+      : await (await fetch('/evidence')).json();
+    await loadBuild();
+    const snapshot = await inspectVault(report.vault, reference);
+    output.replaceChildren();
+    add(output, 'p', compareReport(snapshot, report));
+    for (const [role, signer] of Object.entries(snapshot.permissions ?? {}))
+      add(output, 'p', role + ' · ' + signer.address + ' · ' + signer.status);
+    showInventory(output, snapshot);
+  } catch {
+    output.textContent =
+      'Inconclusive. Check your connection and retry. If the vault expired, run a fresh Testnet demo.';
+  } finally {
+    button.disabled = false;
+  }
 };
 const upload = byId('upload');
 byId('choose-vault').onclick = () => upload.click();

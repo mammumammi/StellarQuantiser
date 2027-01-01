@@ -1,0 +1,102 @@
+{
+  "network": "Testnet",
+  "owner": "GAX6GDJT5XVTRUC2W3PZEPC3ZPVN7PB32HZXAO76W5FPIMZ33KJ5Y65P",
+  "vault": "CBO5GUJ5W5RNJ3EGFMY2X6PDBSWUVCWTNTMHHKQ537ZX6PKWQKTW2AT5",
+  "account": "CBF7RHB2YYJRYNLRHY7FTQOH4LHAI7PWCKR3UMG3EDGB7W2EUXZIP6UV",
+  "proposal": {
+    "initial": [
+      "admin",
+      "upgrader"
+    ],
+    "missing": [],
+    "roles": [
+      "admin",
+      "upgrader"
+    ],
+    "checklist": [
+      "set_admin",
+      "set_upgrader",
+      "upgrade",
+      "withdraw"
+    ]
+  },
+  "steps": [
+    {
+      "method": "set_admin",
+      "target": "CBF7RHB2YYJRYNLRHY7FTQOH4LHAI7PWCKR3UMG3EDGB7W2EUXZIP6UV"
+    },
+    {
+      "method": "set_upgrader",
+      "target": "CBF7RHB2YYJRYNLRHY7FTQOH4LHAI7PWCKR3UMG3EDGB7W2EUXZIP6UV"
+    }
+  ],
+  "checks": {
+    "set_admin": {
+      "oldAdmin": "rejected",
+      "mlDsa65": "simulated",
+      "ledger": 6490045
+    },
+    "upgrade": {
+      "oldAdmin": "rejected",
+      "mlDsa65": "simulated",
+      "ledger": 6490045
+    },
+    "set_upgrader": {
+      "oldAdmin": "rejected",
+      "mlDsa65": "simulated",
+      "ledger": 6490045
+    },
+    "withdraw": {
+      "oldAdmin": "rejected",
+      "mlDsa65": "confirmed",
+      "ledger": 6490046
+    }
+  },
+  "balancesXLM": {
+    "before": 100,
+    "after": 100,
+    "final": 90
+  },
+  "transactions": [
+    {
+      "label": "Upload vault",
+      "hash": "8995ca534ea26ddf0bb49958afc4c097f98a9fced4cc26b6a551a2f77d0ec544",
+      "ledger": 6490037
+    },
+    {
+      "label": "Deploy vault",
+      "hash": "505930387843c192a0fbc578c60536e9f43bb1ee1278d04b320255649f0714f0",
+      "ledger": 6490038
+    },
+    {
+      "label": "Fund vault",
+      "hash": "cdc05a9770d354dab315d0fe6ff763e830aaca9e9b8d44146151a8b66b0421b4",
+      "ledger": 6490039
+    },
+    {
+      "label": "Upload account",
+      "hash": "7659aa2e48ada7460e9c7c99fb88cfa4922b23f93a8baf6c41f3a56508d37185",
+      "ledger": 6490040
+    },
+    {
+      "label": "Deploy account",
+      "hash": "2e77d4ad770012292fd4fc7721ebd76683354ba9e7f44eb25f613944936331af",
+      "ledger": 6490042
+    },
+    {
+      "label": "set_admin",
+      "hash": "dc4a97a29d38fd46932d2e346188eb5bf1a9f4f47976d92ad46f4eb06be276a3",
+      "ledger": 6490043
+    },
+    {
+      "label": "set_upgrader",
+      "hash": "f81b4538e7186694cef89aba217da5e3fa4f5b3d6f97691e73655d1bff87ffa7",
+      "ledger": 6490045
+    },
+    {
+      "label": "Withdraw 10 XLM",
+      "hash": "ef64ae8c3a317901b9708b82b67c4dc9931462bc7461f9309aa3b334b928f9d6",
+      "ledger": 6490046
+    }
+  ]
+}
